@@ -61,7 +61,7 @@ cd worker
 npx wrangler login
 
 # 1) 建 D1（已完成：database_id 已写入 wrangler.toml）
-#    换新库时才执行：npx wrangler d1 create burnout-archive
+#    换新库时才执行：npx wrangler d1 create testing-ai
 # 2) 建表（已完成，0001_init.sql 已应用到远程库）
 npx wrangler d1 migrations apply DB --remote
 

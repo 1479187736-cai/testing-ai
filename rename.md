@@ -8,7 +8,7 @@
 - 测试：你的线上人设，是靠哪种内耗撑起来的？
 - 仓库：https://github.com/1479187736-cai/testing-ai
 - Worker：`testing-ai-api`（静态站 Worker：`testing-ai`）
-- D1：`burnout-archive`
+- D1：`testing-ai`（id `cde79e1b-32b9-4394-94b0-d2f15dc8ef0e`，原名 `burnout-archive`）
 
 ## 主要改名
 
@@ -16,6 +16,7 @@
 |---|---|
 | `server/`（Node + SQLite） | `worker/`（Cloudflare Workers + D1） |
 | `burnout-archive-api`（Worker） | `testing-ai-api`（静态站 Worker 仍叫 `testing-ai`） |
+| `burnout-archive`（D1 名） | `testing-ai`（id 不变，数据不动） |
 | `shared/quiz.json` | `site/shared/quiz.json` |
 | `pf_access_v1` / `pf_result_v1` | `pf_token_v2` / `pf_result_v2` |
 | `copy-candidate.js`（候选） | `data.js`（live v4） |
