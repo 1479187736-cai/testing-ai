@@ -8,7 +8,7 @@
 ## 现在的架构
 
 ```
-site/                 Worker testing-ai 静态资源（连 Git 自动构建）
+site/                 Cloudflare Pages（testing-ai，连 Git 自动构建）
   shared/quiz.json    题库唯一来源，前端与 Worker 共用
   js/config.js        生产 API 地址（已指向 testing-ai-api）
   js/copy-candidate.js v4 快照（只有 &candidate=1 加载；data.js 是 live）
@@ -25,7 +25,7 @@ worker/               Cloudflare Workers（testing-ai-api）
   wrangler.toml       Worker 名 / D1 绑定 / 变量
 ```
 
-生产：**`testing-ai` 托管静态站 + `testing-ai-api` 提供 API + D1 存兑换码/授权/答题记录**，都跑在 Cloudflare，没有 Node 常驻进程。
+生产：**Pages 托管静态站（`testing-ai-e7b.pages.dev`）+ `testing-ai-api` 提供 API + D1 存兑换码/授权/答题记录**，都跑在 Cloudflare，没有 Node 常驻进程。
 
 ## 本地运行
 
@@ -97,12 +97,9 @@ npm run deploy
 部署 Worker 后会得到一个 `https://testing-ai-api.<subdomain>.workers.dev` 地址（当前：`https://testing-ai-api.acai147918.workers.dev`）。
 
 1. 把地址填到 `site/js/config.js` 的 `apiBase`（生产分支，已填好）。
-2. 静态站由 Worker `testing-ai` 托管（连 Git 自动构建，源目录 `site`），也可以手动：
-   ```powershell
-   npx wrangler deploy --assets site
-   ```
-3. 把静态站的正式域名加进 `wrangler.toml` 的 `ALLOWED_ORIGINS`（多个用逗号分隔），再 `npm run deploy` 一次。
-4. 打开静态站域名，用下面的管理接口生成一个码，走一遍兑换。
+2. 静态站由 Pages 项目 `testing-ai` 托管（连 Git 自动构建，构建输出目录 `site`，无构建命令）。
+3. 把 Pages 的正式域名加进 `wrangler.toml` 的 `ALLOWED_ORIGINS`（多个用逗号分隔），提交后 CI 会重新部署。
+4. 打开 `https://testing-ai-e7b.pages.dev`，用下面的管理接口生成一个码，走一遍兑换。
 
 ### 生成兑换码
 
