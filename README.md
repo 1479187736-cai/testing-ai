@@ -60,13 +60,12 @@ python -m http.server 5173
 cd worker
 npx wrangler login
 
-# 1) 建 D1，把 database_id 填回 wrangler.toml
-npx wrangler d1 create burnout-archive
-
-# 2) 建表
+# 1) 建 D1（已完成：database_id 已写入 wrangler.toml）
+#    换新库时才执行：npx wrangler d1 create burnout-archive
+# 2) 建表（已完成，0001_init.sql 已应用到远程库）
 npx wrangler d1 migrations apply DB --remote
 
-# 3) 两个密钥（CODE_PEPPER 上线后永不更换）
+# 3) 两个密钥（已完成；CODE_PEPPER 上线后永不更换）
 npx wrangler secret put CODE_PEPPER
 npx wrangler secret put ADMIN_TOKEN
 

@@ -18,3 +18,5 @@ worker/src/quiz.json
 
 # local secrets
 .env
+worker/.secrets.prod.txt
+worker/.secrets*.txt
