@@ -208,8 +208,10 @@ let firstResult;
   check('未授权源不返回 CORS 头', () => assert.equal(bad.headers.get('access-control-allow-origin'), null));
 }
 
-/* 限流（用独立 IP，避免影响其他用例） */
-{
+/* 限流（用独立 IP，避免影响其他用例）
+ * 只对本地 wrangler dev 有意义：线上 Cloudflare 会拒绝客户端伪造的
+ * CF-Connecting-IP（403 error 1000），线上每跑一轮还会真实消耗配额。 */
+if (/^https?:\/\/(127\.0\.0\.1|localhost)[:/]/.test(API)) {
   let last = 0;
   for (let i = 0; i < 12; i++) {
     const r = await req('/api/redeem', {
@@ -220,6 +222,8 @@ let firstResult;
     last = r.status;
   }
   check('同 IP 连续兑换触发 429', () => assert.equal(last, 429));
+} else {
+  console.log('SKIP  同 IP 连续兑换触发 429（线上无法伪造 CF-Connecting-IP；且会消耗真实限流配额）');
 }
 
 console.log(`\n${passed} checks passed`);

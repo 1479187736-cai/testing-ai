@@ -8,24 +8,24 @@
 ## 现在的架构
 
 ```
-site/                 Cloudflare Pages（静态站）
+site/                 Worker testing-ai 静态资源（连 Git 自动构建）
   shared/quiz.json    题库唯一来源，前端与 Worker 共用
-  js/config.js        Worker 地址（部署后改这里）
+  js/config.js        生产 API 地址（已指向 testing-ai-api）
   js/copy-candidate.js v4 快照（只有 &candidate=1 加载；data.js 是 live）
   review.html         16 组文案的内部验收页
 16篇文案/skill_v3.md  候选稿完整过程：登记表 / 正文 / 截图句 / 连接句 / 横向审查
 16篇文案/skill_v4.md  v4：8 重写/减动作 + 4 线改 + 4 不动；盲测 16/16
 16篇文案/claim_review_v3.md  三问复核：6 篇认领不通过 / 4 篇截图待换 / 6 篇通过
 skills/personality-quiz-editor/SKILL.md  验收标准（四门 + 八类型证据卡）
-worker/               Cloudflare Workers
+worker/               Cloudflare Workers（testing-ai-api）
   src/index.js        路由 / CORS / 鉴权 / 限流
   src/store.js        D1 读写
   src/scoring.js      评分（纯函数）
   migrations/         D1 建表
-  wrangler.toml       D1 绑定与变量
+  wrangler.toml       Worker 名 / D1 绑定 / 变量
 ```
 
-生产：**Pages 托管静态站 + Worker 提供 API + D1 存兑换码/授权/答题记录**。没有 Node 常驻进程。
+生产：**`testing-ai` 托管静态站 + `testing-ai-api` 提供 API + D1 存兑换码/授权/答题记录**，都跑在 Cloudflare，没有 Node 常驻进程。
 
 ## 本地运行
 
@@ -54,7 +54,7 @@ python -m http.server 5173
 - 本地 D1 数据在 `worker/.wrangler/`，删掉即可重置
 - `npm run dev` 会先执行 `npm run sync`，把 `site/shared/quiz.json` 同步到 `worker/src/quiz.json`
 
-## 生产部署（Pages + Workers + D1）
+## 生产部署（两个 Worker + D1）
 
 ```powershell
 cd worker
@@ -69,7 +69,7 @@ npx wrangler d1 migrations apply DB --remote
 npx wrangler secret put CODE_PEPPER
 npx wrangler secret put ADMIN_TOKEN
 
-# 4) 把 Pages 域名写进 wrangler.toml 的 ALLOWED_ORIGINS，然后部署
+# 4) 把静态站域名写进 wrangler.toml 的 ALLOWED_ORIGINS，然后部署
 npm run deploy
 ```
 
@@ -103,7 +103,7 @@ Invoke-RestMethod -Method Post `
 |---|---|
 | `CODE_PEPPER` | 32+ 随机字符；**上线后不能换**，换了所有已发码失效 |
 | `ADMIN_TOKEN` | 管理接口凭证，可轮换 |
-| `ALLOWED_ORIGINS` | Pages 正式域名（+ 本地调试域名），逗号分隔；不配就会 CORS 失败 |
+| `ALLOWED_ORIGINS` | 静态站正式域名（+ 本地调试域名），逗号分隔；不配就会 CORS 失败 |
 | `worker/wrangler.toml` `database_id` | `wrangler d1 create` 返回的 ID |
 
 ## 兑换码规则
@@ -194,6 +194,14 @@ node worker/test.mjs
 
 覆盖 18 项：健康检查、管理鉴权、无效码、兑换、me、开始、续答、完答、次数用尽、同码恢复、幂等、并列单选、maxRuns=2、停用、参数校验、CORS、限流。
 
+打线上时指定地址和管理 token；线上会跳过「伪造 CF-Connecting-IP 触发限流」那一项（Cloudflare 拒绝伪造该头），而且每轮会真实消耗兑换 10 次 / 5 分钟的限流配额，连跑两轮会撞 429：
+
+```powershell
+$env:API_URL = 'https://testing-ai-api.acai147918.workers.dev'
+$env:ADMIN_TOKEN = '<ADMIN_TOKEN>'
+node worker/test.mjs
+```
+
 浏览器端到端（静态站 5173 + Worker 8787 + Chrome 9222）：
 
 ```powershell
@@ -206,7 +214,7 @@ node site/tools/flow2.mjs
 
 - 兑换码 hash + pepper；token hash；管理员 token constant-time 比较
 - D1 限流：兑换 10 次 / 5 分钟 / IP；管理 60 次 / 分钟
-- CORS 只允许配置的 Pages 域名
+- CORS 只允许配置的静态站域名
 - 所有评分/次数/结果在 Worker 里算，前端改不了
 - 安全响应头 `nosniff`、`Referrer-Policy`、`X-Frame-Options`
 - 生产用 `wrangler secret`，不把密钥写进 `wrangler.toml`
