@@ -8,7 +8,8 @@
 |---|---|
 | 产品名 | 内耗档案室 |
 | 测试标题 | 你的线上人设，是靠哪种内耗撑起来的？ |
-| 建议仓库名 | `burnout-archive` |
+| 实际仓库名 | `testing-ai` |
+| 仓库地址 | https://github.com/1479187736-cai/testing-ai |
 | Worker | `burnout-archive-api` |
 | D1 数据库 | `burnout-archive` |
 | 结果页 | 线上人设档案 / FILE NO. |
@@ -25,6 +26,7 @@
 | `pf_access_v1` / `pf_result_v1` | `pf_token_v2` / `pf_result_v2` | 旧 localStorage 键不再读取 |
 | `server/.env` | `worker/.dev.vars` | 本地密钥；生产用 `wrangler secret` |
 | `ALLOWED_ORIGINS` 本地 5173 | Pages 正式域名 + 本地调试域名 | 换域名时同步 |
+| 建议仓库名 `burnout-archive` | 实际仓库 `testing-ai` | 2026-11-30 首次上传；Worker/D1 的绑定名不变 |
 | `内耗档案室_H5.zip` / `_v2` / `_v3.x` | `内耗档案室_H5_v4.1.zip` | 发布包；gitignore，建议放 GitHub Releases |
 | `copy-candidate.js`（候选） | `data.js`（live） | v4 的 16 组已写入 `data.js`；candidate 保留为同版快照/回滚 |
 | 验收页 `CANDIDATE v4` | 验收页 `LIVE v4` | 验收页直接读取 `data.js` |
@@ -51,5 +53,5 @@ build/                PRD/题库/文案检查脚本
 
 ## 备注
 
-- 如果 GitHub 仓库名不叫 `burnout-archive`，只改仓库名，不改 Worker/D1 的绑定名；在本文件补一行实际仓库地址即可。
+- 实际 GitHub 仓库是 `testing-ai`，不要因为仓库名去改 Worker/D1 的绑定名；仓库改名时只更新本文件这一行。
 - 如果以后把产品名从「内耗档案室」改成别的，先改 README、`site/js/data.js` 的 `CONFIG.siteName`、页面 `<title>`、分享卡标题和本文件，再改仓库名。
