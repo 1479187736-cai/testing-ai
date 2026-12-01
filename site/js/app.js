@@ -621,6 +621,7 @@ function renderResult(result, opts = {}) {
 
     ${state.preview ? '<p class="notice">示例结果 · 不是你的测试结果</p>' : ''}
     <p class="notice">${escapeHtml(resultContext(result))}</p>
+    <p class="micro">本测试仅供娱乐和自我观察，结果仅供参考，不构成心理或医学诊断。</p>
     <header class="rhead">
       <h1 class="pname">${p.name}</h1>
       <div class="pen">${p.en}</div>
@@ -745,7 +746,7 @@ function shareText() {
   const b = getBurnout(r);
   const copy = getCopy(r);
   const dir = DIRECTIONS[r.direction];
-  return `我这次更接近「${p.name} / ${b.name}」。\n${copy.screenshot}\n两项差距 ${r.G}，${dir.label}。\n${state.preview ? "示例卡，非个人测试结果" : "娱乐性情境测试，非心理诊断"}
+  return `我这次更接近「${p.name} / ${b.name}」。\n${copy.screenshot}\n两项差距 ${r.G}，${dir.label}。\n${state.preview ? "示例卡，非个人测试结果" : "仅供娱乐参考，非心理或医学诊断"}
 ${CONFIG.search}`;
 }
 
