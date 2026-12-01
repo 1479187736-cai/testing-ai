@@ -9,6 +9,6 @@
   window.PF_CONFIG = {
     apiBase: local
       ? 'http://127.0.0.1:8787'
-      : 'https://burnout-archive-api.acai147918.workers.dev',
+      : 'https://testing-ai-api.acai147918.workers.dev',
   };
 })();

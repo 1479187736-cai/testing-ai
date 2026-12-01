@@ -7,7 +7,7 @@
 - 产品：内耗档案室
 - 测试：你的线上人设，是靠哪种内耗撑起来的？
 - 仓库：https://github.com/1479187736-cai/testing-ai
-- Worker：`burnout-archive-api`
+- Worker：`testing-ai-api`（静态站 Worker：`testing-ai`）
 - D1：`burnout-archive`
 
 ## 主要改名
@@ -15,6 +15,7 @@
 | 旧 | 新 |
 |---|---|
 | `server/`（Node + SQLite） | `worker/`（Cloudflare Workers + D1） |
+| `burnout-archive-api`（Worker） | `testing-ai-api`（静态站 Worker 仍叫 `testing-ai`） |
 | `shared/quiz.json` | `site/shared/quiz.json` |
 | `pf_access_v1` / `pf_result_v1` | `pf_token_v2` / `pf_result_v2` |
 | `copy-candidate.js`（候选） | `data.js`（live v4） |

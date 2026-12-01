@@ -75,17 +75,15 @@ npm run deploy
 
 `npm run deploy` 会先执行 `predeploy` 同步题库，再 `wrangler deploy`。也可以手动 `npm run sync && npx wrangler deploy`。
 
-部署 Worker 后会得到一个 `https://burnout-archive-api.<subdomain>.workers.dev` 地址。
+部署 Worker 后会得到一个 `https://testing-ai-api.<subdomain>.workers.dev` 地址（当前：`https://testing-ai-api.acai147918.workers.dev`）。
 
-1. 把地址填到 `site/js/config.js` 的 `apiBase`（生产分支）。
-2. 部署 Pages（回到项目根目录）：
+1. 把地址填到 `site/js/config.js` 的 `apiBase`（生产分支，已填好）。
+2. 静态站由 Worker `testing-ai` 托管（连 Git 自动构建，源目录 `site`），也可以手动：
    ```powershell
-   cd ..
-   npx wrangler pages deploy site --project-name burnout-archive
+   npx wrangler deploy --assets site
    ```
-   或在 Cloudflare 控制台连 Git，构建输出目录填 `site`，不需要构建命令。
-3. 把 Pages 的正式域名加进 `wrangler.toml` 的 `ALLOWED_ORIGINS`（多个用逗号分隔），再 `npm run deploy` 一次。
-4. 打开 Pages 域名，用下面的管理接口生成一个码，走一遍兑换。
+3. 把静态站的正式域名加进 `wrangler.toml` 的 `ALLOWED_ORIGINS`（多个用逗号分隔），再 `npm run deploy` 一次。
+4. 打开静态站域名，用下面的管理接口生成一个码，走一遍兑换。
 
 ### 生成兑换码
 
