@@ -115,4 +115,3 @@ await shot('v2-cardmodal');
 
 ws.close();
 process.exit(0);
-

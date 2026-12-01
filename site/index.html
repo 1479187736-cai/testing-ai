@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F6EFE0">
-<title>你的线上人设，是靠哪种内耗撑起来的？</title>
-<meta name="description" content="16 道生活情境题，测出你的线上人设与私下内耗。娱乐性自我观察，非心理测评。">
+<title>内耗档案室 · 16 道日常情境题</title>
+<meta name="description" content="16 道日常情境题，看看自己的表达与应对倾向。娱乐性自我观察，非心理诊断。">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -19,22 +19,27 @@
     </header>
     <main class="landing">
       <p class="kicker mono">线上人设档案 · 16 道情境题</p>
-      <h1 class="hero">你的线上人设，<br>是靠哪种<span class="circled">内耗<svg class="scribble" viewBox="0 0 120 58" preserveAspectRatio="none" aria-hidden="true"><path d="M31 10C14 13 5 25 9 37c5 14 42 18 70 12 24-5 37-18 30-30C101 6 58 3 33 11"/></svg></span><br>撑起来的？</h1>
-      <p class="intro">16 道生活情境题。3 分钟。<br>没有正确答案，只有你干过的那些事。</p>
+      <h1 class="hero">内耗档案室</h1>
+      <p class="hero-sub">发出去的那一面，<br>和自己待着的那一面。</p>
+      <p class="intro">16 道日常情境题 · 约 3 分钟<br>看看你的表达习惯和应对倾向。</p>
       <figure class="fig">
         <img src="assets/david.jpg" width="900" height="1125" alt="一尊戴着粉色像素墨镜的古典雕塑" fetchpriority="high">
         <figcaption class="mono">FIG. 01 — 线上人格，1504</figcaption>
-        <span class="tag mono">4 种人设 × 4 种内耗</span>
+        <span class="tag mono">4 种表达 × 4 种应对</span>
       </figure>
       <div class="cta">
         <button id="startBtn" class="btn-primary" type="button"><span id="startLabel">开始建档</span><span aria-hidden="true">→</span></button>
-        <button id="codeLink" class="link" type="button">已购买？输入提货码</button>
+        <button id="codeLink" class="link" type="button">已有兑换码？在这里输入</button>
+        <button id="sampleBtn" class="link" type="button">先看一份示例结果</button>
+        <p id="saleStatus" class="micro"></p>
+        <a id="purchaseLink" class="link" target="_blank" rel="noopener" hidden>前往商品页</a>
         <p id="landingNote" class="landing-note mono" hidden></p>
       </div>
       <footer class="foot">
         <span class="mono">16 Q · 3 MIN · 1 FILE</span>
-        <span class="mono">娱乐性自我观察，非心理测评</span>
-        <a class="credit" href="https://commons.wikimedia.org/wiki/File:Michelangelo_David_crop.jpg" target="_blank" rel="noopener">图像：George M. Groutas / CC BY 2.0</a>
+        <span class="mono">娱乐性自我观察，非心理诊断</span>
+        <a class="link" href="info.html">使用、售后与隐私说明</a>
+        <a class="credit" href="https://commons.wikimedia.org/wiki/File:Michelangelo_David_crop.jpg" target="_blank" rel="noopener">图像改编：George M. Groutas / CC BY 2.0</a>
       </footer>
     </main>
   </section>
@@ -42,6 +47,7 @@
   <section id="screen-quiz" class="screen">
     <header class="bar quizbar">
       <button id="backBtn" class="back" type="button" aria-label="上一题">←</button>
+      <button id="quizHome" class="link" type="button">稍后继续</button>
       <span id="qcount" class="mono">01 / 16</span>
     </header>
     <div id="progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="16" aria-valuenow="1" aria-label="答题进度"></div>
@@ -52,6 +58,10 @@
       </div>
       <h2 id="qtitle" class="qtitle" aria-live="polite"></h2>
       <div id="options" class="options"></div>
+      <p class="micro">选更接近你通常反应的一项；没有经历过时可按自己的习惯想象。选项不能概括所有人。</p>
+      <p id="syncStatus" class="sync-status" role="status" aria-live="polite"></p>
+      <button id="retrySync" class="link" type="button">重试同步</button>
+      <div id="syncConflict" class="notice" hidden><p>检测到另一处更新。两份答案都不会自动覆盖，请选择继续方式。</p><button id="useCloud" type="button">使用云端进度</button> <button id="useLocal" type="button">保留本机答案</button></div>
       <p class="hint mono"><span>选完自动下一题 · 可返回修改</span><span id="qfoot">Q01</span></p>
     </main>
   </section>
@@ -61,7 +71,7 @@
       <span class="trans-rule" aria-hidden="true"></span>
       <p class="mono muted">PART 02 / 私下行为</p>
       <h2>下面问点更私人的。</h2>
-      <p class="mono muted">还有 8 题 · 可以把手机拿近一点</p>
+      <p class="mono muted">还有 8 题 · 按平常的反应选就好</p>
     </div>
   </section>
 
@@ -80,8 +90,10 @@
     <div class="trans">
       <p class="mono muted">SUBMIT FAILED</p>
       <h2>档案没装订上。</h2>
-      <p class="mono muted">答案还在，再试一次。</p>
+      <p id="submitError" class="mono muted">答案保留在本机，联网后可以重新提交。</p>
       <button id="retrySubmit" class="btn-primary" type="button"><span>重新提交</span><span aria-hidden="true">→</span></button>
+      <button id="errorBack" class="link" type="button">返回检查答案</button>
+      <button id="errorCode" class="link" type="button">重新输入兑换码</button>
     </div>
   </section>
 
@@ -101,12 +113,12 @@
       <span class="mono">ACCESS CODE</span>
       <button class="close" type="button" data-close="codeModal" aria-label="关闭">×</button>
     </div>
-    <h2 id="codeTitle">输入提货码</h2>
+    <h2 id="codeTitle">输入兑换码</h2>
     <p class="panel-sub">兑换码 · 不区分大小写，可带横线</p>
-    <input id="codeInput" class="code-input" inputmode="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="14" placeholder="PF-XXXX-XXXX" aria-label="兑换码">
-    <p id="codeErr" class="err" hidden>口令无效，检查一下有没有输错</p>
+    <input id="codeInput" class="code-input" inputmode="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="32" placeholder="PF-XXXX-XXXX" aria-label="兑换码">
+    <p id="codeErr" class="err" hidden>兑换码无效，请核对完整兑换码</p>
     <button id="codeSubmit" class="btn-primary" type="button"><span>进入档案室</span><span aria-hidden="true">→</span></button>
-    <p class="panel-foot mono">还没有提货码？去小红书店铺</p>
+    <p class="panel-foot">中断可续答，完成才计一次。请不要公开分享兑换码。</p><a class="link" href="info.html">兑换遇到问题？查看使用说明</a>
   </div>
 </div>
 <div id="cardModal" class="overlay" role="dialog" aria-modal="true" aria-label="保存档案卡" hidden>

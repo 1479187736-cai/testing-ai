@@ -1,180 +1,436 @@
 {
-  "version": "v2.0",
+  "version": "v2.1",
   "questions": [
     {
       "id": "Q1",
       "group": "persona",
-      "title": "同事在群里甩来一句“最近在忙什么”，你：",
+      "title": "朋友在群里问“最近忙什么”，你更想怎么回？",
       "options": [
-        { "type": "G", "intensity": 2, "text": "一条条列清楚，还带上日期" },
-        { "type": "M", "intensity": 1, "text": "“瞎忙”，然后不再解释" },
-        { "type": "F", "intensity": 1, "text": "“忙着当牛马”，配张表情包" },
-        { "type": "J", "intensity": 0, "text": "甩张早拍好的旧图，“就这些”" }
+        {
+          "type": "G",
+          "intensity": 2,
+          "text": "把最近做成的事按日期列出来，补上现在的进度"
+        },
+        {
+          "type": "M",
+          "intensity": 1,
+          "text": "挑了几件想讲的事，最后只回“随便忙忙”"
+        },
+        {
+          "type": "F",
+          "intensity": 1,
+          "text": "配张表情包回“忙着给生活打补丁”"
+        },
+        {
+          "type": "J",
+          "intensity": 0,
+          "text": "从相册挑一张能代表近况的图，简单裁好发过去"
+        }
       ]
     },
     {
       "id": "Q2",
       "group": "persona",
-      "title": "刚经历一件很抽象的事，你的第一反应：",
+      "title": "碰到一件让你哭笑不得的小事，你想发给朋友看：",
       "options": [
-        { "type": "M", "intensity": 0, "text": "笑完就过，谁也没告诉" },
-        { "type": "F", "intensity": 2, "text": "编成段子，改三版才发" },
-        { "type": "J", "intensity": 1, "text": "挑张图修一下，配文发出去" },
-        { "type": "G", "intensity": 1, "text": "记一句“今天也遇到离谱事”" }
+        {
+          "type": "M",
+          "intensity": 0,
+          "text": "随手发一句“今天份离谱”，不展开经过"
+        },
+        {
+          "type": "F",
+          "intensity": 2,
+          "text": "把经过写成段子，换了三次包袱才发"
+        },
+        {
+          "type": "J",
+          "intensity": 1,
+          "text": "选张相关照片，调好亮度再配两句"
+        },
+        {
+          "type": "G",
+          "intensity": 1,
+          "text": "记进自己的日常记录，标上日期和经过"
+        }
       ]
     },
     {
       "id": "Q3",
       "group": "persona",
-      "title": "出去玩拍了 87 张，发之前你会：",
+      "title": "出去玩拍了 87 张照片，准备分享时，你更接近哪种？",
       "options": [
-        { "type": "J", "intensity": 2, "text": "挑九张，调色、排序、凑成九宫格" },
-        { "type": "M", "intensity": 1, "text": "挑两张，不修，发完就切走" },
-        { "type": "F", "intensity": 1, "text": "挑最好笑的那张，配句烂梗" },
-        { "type": "G", "intensity": 0, "text": "顺手丢进“最近在忙”里当记录" }
+        {
+          "type": "J",
+          "intensity": 2,
+          "text": "挑九张，统一颜色，再按顺序排好"
+        },
+        {
+          "type": "M",
+          "intensity": 1,
+          "text": "选两张发“随手拍的”，不提选了多久"
+        },
+        {
+          "type": "F",
+          "intensity": 1,
+          "text": "选朋友表情最好笑的一张，配句接梗的话"
+        },
+        {
+          "type": "G",
+          "intensity": 0,
+          "text": "在出游记录里放一张，记下这次去了哪儿"
+        }
       ]
     },
     {
       "id": "Q4",
       "group": "persona",
-      "title": "有人夸你“你看起来好松弛”，你：",
+      "title": "有人夸你发的照片“看起来好松弛”，你怎么接？",
       "options": [
-        { "type": "M", "intensity": 2, "text": "当晚补发一条，配文“最近在调整节奏”" },
-        { "type": "F", "intensity": 0, "text": "回“都是假象”，然后翻篇" },
-        { "type": "G", "intensity": 1, "text": "顺口说“最近在收尾一个项目”" },
-        { "type": "J", "intensity": 1, "text": "解释这组图是怎么拍的" }
+        {
+          "type": "M",
+          "intensity": 2,
+          "text": "又挑又修了一晚上，回的却是“就随便拍了两张”"
+        },
+        {
+          "type": "F",
+          "intensity": 0,
+          "text": "回“只是没拍到赶车那段”，逗对方一下"
+        },
+        {
+          "type": "G",
+          "intensity": 1,
+          "text": "接着聊最近完成了哪些计划、还差哪些"
+        },
+        {
+          "type": "J",
+          "intensity": 1,
+          "text": "告诉对方取景和配色怎么选，附上另一张对比图"
+        }
       ]
     },
     {
       "id": "Q5",
       "group": "persona",
-      "title": "健身（或假装健身）完，你会：",
+      "title": "刚完成一件计划中的事，想留个记录：",
       "options": [
-        { "type": "J", "intensity": 0, "text": "拍一张，套上次那个滤镜，不折腾" },
-        { "type": "G", "intensity": 2, "text": "记一下第 100 天，顺手看眼体脂" },
-        { "type": "M", "intensity": 1, "text": "拍张汗湿的自拍，随手发" },
-        { "type": "F", "intensity": 1, "text": "发“今天也是被器械打败的一天”" }
+        {
+          "type": "J",
+          "intensity": 0,
+          "text": "选一张清楚的照片，套常用滤镜就发"
+        },
+        {
+          "type": "G",
+          "intensity": 2,
+          "text": "更新连续完成的天数，把前后数据放一起"
+        },
+        {
+          "type": "M",
+          "intensity": 1,
+          "text": "做了些准备，发时只写“顺便做了点事”"
+        },
+        {
+          "type": "F",
+          "intensity": 1,
+          "text": "拍下中途翻车的瞬间，配句自嘲给朋友看"
+        }
       ]
     },
     {
       "id": "Q6",
       "group": "persona",
-      "title": "买了新东西（谷子、盲盒、新手机），你：",
+      "title": "买到期待已久的新东西，你会怎样分享？",
       "options": [
-        { "type": "M", "intensity": 0, "text": "拆完扔桌上，不发" },
-        { "type": "F", "intensity": 2, "text": "拍个开箱，剪一版发出去" },
-        { "type": "J", "intensity": 1, "text": "摆好角度拍两张，配个短文案" },
-        { "type": "G", "intensity": 1, "text": "记一句“终于入手”" }
+        {
+          "type": "M",
+          "intensity": 0,
+          "text": "随手拍一张，配“路过顺便买的”，不展开"
+        },
+        {
+          "type": "F",
+          "intensity": 2,
+          "text": "把拆包装的翻车片段剪成短视频，反复调笑点"
+        },
+        {
+          "type": "J",
+          "intensity": 1,
+          "text": "挪开杂物、摆好光线，拍两张选一张"
+        },
+        {
+          "type": "G",
+          "intensity": 1,
+          "text": "在愿望清单里打钩，更新入手日期和使用记录"
+        }
       ]
     },
     {
       "id": "Q7",
       "group": "persona",
-      "title": "23:00 从工位下班，你：",
+      "title": "忙完一整天，想发一句近况：",
       "options": [
-        { "type": "G", "intensity": 0, "text": "打卡“加班第 30 天”，顺手记一下" },
-        { "type": "J", "intensity": 2, "text": "拍张工位夜景，调色发出去" },
-        { "type": "M", "intensity": 1, "text": "发“今天也很努力”，不配图" },
-        { "type": "F", "intensity": 1, "text": "发“牛马下班”，配表情包" }
+        {
+          "type": "G",
+          "intensity": 0,
+          "text": "在日常记录里记上今天做完的一件事"
+        },
+        {
+          "type": "J",
+          "intensity": 2,
+          "text": "拍窗边夜景，裁切、调色几轮再发"
+        },
+        {
+          "type": "M",
+          "intensity": 1,
+          "text": "删掉忙了一天的细节，只发“还行，没怎么忙”"
+        },
+        {
+          "type": "F",
+          "intensity": 1,
+          "text": "把今天的状况配成表情包，发给朋友接梗"
+        }
       ]
     },
     {
       "id": "Q8",
       "group": "persona",
-      "title": "音乐节现场，你会：",
+      "title": "约好和朋友出门，分享当天照片时你更接近：",
       "options": [
-        { "type": "M", "intensity": 2, "text": "提前半小时到，配文“随便听听”" },
-        { "type": "J", "intensity": 1, "text": "拍两张构图好的，挑一张发" },
-        { "type": "F", "intensity": 0, "text": "全程跟着唱，手机在兜里" },
-        { "type": "G", "intensity": 1, "text": "打卡“今年第 6 场”" }
+        {
+          "type": "M",
+          "intensity": 2,
+          "text": "提前查路线、挑衣服，发时只说“临时出门逛逛”"
+        },
+        {
+          "type": "J",
+          "intensity": 1,
+          "text": "挑两张构图合适的图，调整颜色后发"
+        },
+        {
+          "type": "F",
+          "intensity": 0,
+          "text": "拿一张走错路的照片开个玩笑"
+        },
+        {
+          "type": "G",
+          "intensity": 1,
+          "text": "更新自己的出行清单，记下这次是第几站"
+        }
       ]
     },
     {
       "id": "Q9",
       "group": "burnout",
-      "title": "领导在群里发“在吗”，你：",
+      "title": "合作伙伴发来“有空帮我看看吗”，你正忙着：",
       "options": [
-        { "type": "T", "intensity": 0, "text": "秒回“在”，手头的事先放下" },
-        { "type": "P", "intensity": 1, "text": "先想是不是自己哪没做好" },
-        { "type": "O", "intensity": 2, "text": "假装没看见，等别人先回" },
-        { "type": "C", "intensity": 1, "text": "想别人是不是也被找了" }
+        {
+          "type": "T",
+          "intensity": 0,
+          "text": "先问对方急不急，腾几分钟看一下再回来"
+        },
+        {
+          "type": "P",
+          "intensity": 1,
+          "text": "还没看到内容，先翻自己交过的文件找遗漏"
+        },
+        {
+          "type": "O",
+          "intensity": 2,
+          "text": "看到了也不打开，之后一直想着该怎么回"
+        },
+        {
+          "type": "C",
+          "intensity": 1,
+          "text": "看谁也被问了，再对比自己是不是做得不够好"
+        }
       ]
     },
     {
       "id": "Q10",
       "group": "burnout",
-      "title": "方案交上去，对方回“我看看”，你：",
+      "title": "发出一份材料，对方回复“我看看”，接下来你：",
       "options": [
-        { "type": "P", "intensity": 0, "text": "过一遍有没有漏页，没再打开" },
-        { "type": "T", "intensity": 1, "text": "补一句“有问题随时说”" },
-        { "type": "C", "intensity": 2, "text": "翻出同事去年的方案对比" },
-        { "type": "O", "intensity": 1, "text": "转移注意力，先干别的" }
+        {
+          "type": "P",
+          "intensity": 0,
+          "text": "确认文件能打开、没漏页，检查一次就停"
+        },
+        {
+          "type": "T",
+          "intensity": 1,
+          "text": "补一句“哪里不合适我都能改”，把别的安排往后挪"
+        },
+        {
+          "type": "C",
+          "intensity": 2,
+          "text": "反复拿别人通过的版本对照自己的，越看越不满意"
+        },
+        {
+          "type": "O",
+          "intensity": 1,
+          "text": "明明有待确认的问题，还是关掉对话，晚点再说"
+        }
       ]
     },
     {
       "id": "Q11",
       "group": "burnout",
-      "title": "收到一条 60 秒语音，你：",
+      "title": "朋友发来一段语音，请你帮忙，你听完后：",
       "options": [
-        { "type": "T", "intensity": 2, "text": "一条条听完，边听边想怎么回" },
-        { "type": "C", "intensity": 0, "text": "心想“为什么别人不用发语音”" },
-        { "type": "O", "intensity": 1, "text": "转成文字，先放着" },
-        { "type": "P", "intensity": 1, "text": "听完还转文字核对一遍" }
+        {
+          "type": "T",
+          "intensity": 2,
+          "text": "知道会耽误自己的安排，还是先答应，再熬夜补自己的事"
+        },
+        {
+          "type": "C",
+          "intensity": 0,
+          "text": "想起对方上次找了别人，短暂比了比自己的回答"
+        },
+        {
+          "type": "O",
+          "intensity": 1,
+          "text": "不知道怎么回应，先标成未读，隔一阵又看一眼"
+        },
+        {
+          "type": "P",
+          "intensity": 1,
+          "text": "回复写完后反复核对语音，怕漏掉任何一点"
+        }
       ]
     },
     {
       "id": "Q12",
       "group": "burnout",
-      "title": "消息发出去三小时没回，你：",
+      "title": "你发了一条需要对方回复的消息，三小时还没收到答复，你：",
       "options": [
-        { "type": "T", "intensity": 1, "text": "想补一句“是不是我说错话了”" },
-        { "type": "P", "intensity": 2, "text": "反复读那段话，想撤回重写" },
-        { "type": "C", "intensity": 1, "text": "点开对方主页看看" },
-        { "type": "O", "intensity": 0, "text": "关掉窗口，该干嘛干嘛" }
+        {
+          "type": "T",
+          "intensity": 1,
+          "text": "补发“我是不是让你为难了”，先替对方找台阶"
+        },
+        {
+          "type": "P",
+          "intensity": 2,
+          "text": "反复读自己那段话，写了几个重发版本"
+        },
+        {
+          "type": "C",
+          "intensity": 1,
+          "text": "看到对方回了别人，开始比较自己哪里说得不如人"
+        },
+        {
+          "type": "O",
+          "intensity": 0,
+          "text": "先关掉聊天去做别的，约好时间到了再问"
+        }
       ]
     },
     {
       "id": "Q13",
       "group": "burnout",
-      "title": "周日晚上 9 点，你：",
+      "title": "周日晚上，你在安排下周的事：",
       "options": [
-        { "type": "T", "intensity": 0, "text": "先问一句“你下周怎么安排”" },
-        { "type": "C", "intensity": 2, "text": "刷到同事周报，重算自己的进度" },
-        { "type": "P", "intensity": 1, "text": "列个计划，改两版" },
-        { "type": "O", "intensity": 1, "text": "不打开日历，先刷会儿" }
+        {
+          "type": "T",
+          "intensity": 0,
+          "text": "先看看一起做事的人何时方便，再协调自己的时间"
+        },
+        {
+          "type": "C",
+          "intensity": 2,
+          "text": "看到别人进度快了一截，反复重排自己的计划"
+        },
+        {
+          "type": "P",
+          "intensity": 1,
+          "text": "计划已经列好，又改了两版，仍觉得不够周全"
+        },
+        {
+          "type": "O",
+          "intensity": 1,
+          "text": "有件必须安排的事迟迟没打开，刷一会儿又惦记起来"
+        }
       ]
     },
     {
       "id": "Q14",
       "group": "burnout",
-      "title": "朋友让你帮忙（改简历、代购、借钱），你：",
+      "title": "朋友请你帮忙改一页简历，而你今晚也有安排：",
       "options": [
-        { "type": "T", "intensity": 1, "text": "先答应，再说“我尽量”" },
-        { "type": "P", "intensity": 0, "text": "问清楚要做什么，再答应" },
-        { "type": "O", "intensity": 2, "text": "发个“在忙”，先拖过去" },
-        { "type": "C", "intensity": 1, "text": "想“为什么每次都是我”" }
+        {
+          "type": "T",
+          "intensity": 1,
+          "text": "先说“交给我”，再把自己的安排往后挪"
+        },
+        {
+          "type": "P",
+          "intensity": 0,
+          "text": "问清用途和截止时间，按要求检查一遍就交回"
+        },
+        {
+          "type": "O",
+          "intensity": 2,
+          "text": "看见请求后拖着不答，隔天也不敢打开聊天"
+        },
+        {
+          "type": "C",
+          "intensity": 1,
+          "text": "翻出另一个朋友改过的版本，边改边想不能比那份差"
+        }
       ]
     },
     {
       "id": "Q15",
       "group": "burnout",
-      "title": "被拉去团建，你：",
+      "title": "参加一次不太熟的聚会，散场后你更接近：",
       "options": [
-        { "type": "T", "intensity": 1, "text": "一直给别人倒水夹菜" },
-        { "type": "P", "intensity": 2, "text": "散场后，复盘自己说错的话" },
-        { "type": "C", "intensity": 0, "text": "扫一眼谁混得好" },
-        { "type": "O", "intensity": 1, "text": "找借口早点走" }
+        {
+          "type": "T",
+          "intensity": 1,
+          "text": "本想早点走，怕扫兴又留下陪最后一个人"
+        },
+        {
+          "type": "P",
+          "intensity": 2,
+          "text": "把说过的话来回想了几遍，连停顿都想重来"
+        },
+        {
+          "type": "C",
+          "intensity": 0,
+          "text": "留意了一下大家的近况，短暂和自己比了比"
+        },
+        {
+          "type": "O",
+          "intensity": 1,
+          "text": "有人问到不想聊的事就离席，后续消息也暂时不回"
+        }
       ]
     },
     {
       "id": "Q16",
       "group": "burnout",
-      "title": "凌晨 1 点，刷到同龄人买房，你：",
+      "title": "刷到同龄人完成了一个重要目标，你随后：",
       "options": [
-        { "type": "T", "intensity": 2, "text": "想爸妈问起时，自己该怎么说" },
-        { "type": "C", "intensity": 1, "text": "点进去看完，又点开另一个" },
-        { "type": "P", "intensity": 1, "text": "开始复盘今天没做好的事" },
-        { "type": "O", "intensity": 0, "text": "划走，把手机扣在枕边" }
+        {
+          "type": "T",
+          "intensity": 2,
+          "text": "家人问起时只说自己也快了，花很久琢磨怎样让他们放心"
+        },
+        {
+          "type": "C",
+          "intensity": 1,
+          "text": "接着翻几个同龄人的近况，拿自己的进度逐条对照"
+        },
+        {
+          "type": "P",
+          "intensity": 1,
+          "text": "重新检查今天做的事，反复修改已经列好的计划"
+        },
+        {
+          "type": "O",
+          "intensity": 0,
+          "text": "先划走，今晚不聊这件事，明天再看自己的安排"
+        }
       ]
     }
   ]

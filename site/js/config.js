@@ -1,14 +1,11 @@
-/* 部署配置。
- * 本地：Pages 静态站跑在 5173，Worker 跑在 8787。
- * 生产：把 apiBase 改成 `wrangler deploy` 输出的 Worker 地址，
- *       并把 Pages 域名加进 Worker 的 ALLOWED_ORIGINS。
- * 这里不放任何兑换码、密钥或管理员 token。
- */
+/* 只填写公开资料。不得放入管理 token 或兑换码。正式开售前补齐三项资料。 */
 (function () {
-  const local = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
+  const local = ['127.0.0.1', 'localhost'].includes(location.hostname);
   window.PF_CONFIG = {
-    apiBase: local
-      ? 'http://127.0.0.1:8787'
-      : 'https://testing-ai-api.acai147918.workers.dev',
+    apiBase: local ? 'http://127.0.0.1:8787' : 'https://testing-ai-api.acai147918.workers.dev',
+    salesEnabled: false,
+    purchaseUrl: '',
+    merchantName: '',
+    supportText: '',
   };
 })();

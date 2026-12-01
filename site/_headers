@@ -1,0 +1,11 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://testing-ai-api.acai147918.workers.dev; frame-ancestors 'none'; base-uri 'self'; form-action 'none'
+/index.html
+  Cache-Control: no-cache
+/js/*
+  Cache-Control: no-cache
+/shared/*
+  Cache-Control: no-cache

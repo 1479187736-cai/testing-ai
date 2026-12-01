@@ -1,0 +1,17 @@
+{
+  "name": "personality-file",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-site.mjs",
+    "preview": "node tests/serve.mjs",
+    "test:api": "node worker/test.mjs",
+    "test:regressions": "node worker/test-regressions.mjs",
+    "test:snapshots": "node worker/test-snapshots.mjs",
+    "test:content": "node tests/content.mjs",
+    "test:e2e": "node tests/user-flow.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

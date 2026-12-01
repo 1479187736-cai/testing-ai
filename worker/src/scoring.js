@@ -39,7 +39,7 @@ function validate() {
 }
 validate();
 
-function pickOne(scores, order, answers, group) {
+function pickOne(scores, order, answers, group, questions) {
   const max = Math.max(...order.map((t) => scores[t]));
   let tied = order.filter((t) => scores[t] === max);
   if (tied.length === 1) return tied[0];
@@ -49,7 +49,7 @@ function pickOne(scores, order, answers, group) {
   tied.forEach((t) => { twos[t] = 0; last[t] = -1; });
 
   answers.forEach((optIdx, i) => {
-    const q = QUESTIONS[i];
+    const q = questions[i];
     if (q.group !== group) return;
     const o = q.options[optIdx];
     if (twos[o.type] == null) return;
@@ -71,7 +71,8 @@ function hash4(str) {
   return String(Math.abs(h) % 10000).padStart(4, '0');
 }
 
-export function computeResult(answers) {
+export function computeResult(answers, sourceQuiz = quiz) {
+  const questions = sourceQuiz.questions;
   if (!Array.isArray(answers) || answers.length !== 16) {
     const err = new Error('answers must have 16 items');
     err.code = 'invalid_answers';
@@ -90,7 +91,7 @@ export function computeResult(answers) {
   let eRaw = 0;
   let dRaw = 0;
 
-  QUESTIONS.forEach((q, i) => {
+  questions.forEach((q, i) => {
     const o = q.options[answers[i]];
     if (q.group === 'persona') { pScores[o.type] += 1; eRaw += o.intensity; }
     else { bScores[o.type] += 1; dRaw += o.intensity; }
@@ -99,8 +100,8 @@ export function computeResult(answers) {
   const E = Math.round((eRaw / 16) * 100);
   const D = Math.round((dRaw / 16) * 100);
   const G = Math.abs(E - D);
-  const persona = pickOne(pScores, PERSONAS, answers, 'persona');
-  const burnout = pickOne(bScores, BURNOUTS, answers, 'burnout');
+  const persona = pickOne(pScores, PERSONAS, answers, 'persona', questions);
+  const burnout = pickOne(bScores, BURNOUTS, answers, 'burnout', questions);
   const direction = E - D >= 20 ? 'external' : D - E >= 20 ? 'private' : 'balanced';
   const bandIndex = BANDS.findIndex((max) => G <= max);
   const serial = hash4(answers.join('') + persona + burnout + E + '-' + D);
@@ -115,7 +116,11 @@ export function computeResult(answers) {
     bandIndex,
     serial,
     answers: answers.slice(),
-    version: QUIZ_VERSION,
+    version: sourceQuiz.version,
+    personaScores: pScores,
+    burnoutScores: bScores,
+    personaCandidates: PERSONAS.filter((t) => pScores[t] === Math.max(...Object.values(pScores))),
+    burnoutCandidates: BURNOUTS.filter((t) => bScores[t] === Math.max(...Object.values(bScores))),
     createdAt: Date.now(),
   };
 }

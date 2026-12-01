@@ -48,4 +48,3 @@ fs.writeFileSync(out, Buffer.from(shot.result.data, 'base64'));
 ws.close();
 console.log('saved', out);
 process.exit(0);
-

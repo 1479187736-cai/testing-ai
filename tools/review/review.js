@@ -1,4 +1,4 @@
-const REVIEW_KEY = 'pf_copy_review_live_v4';
+const REVIEW_KEY = 'pf_copy_review_live_v5';
 const Source = RESULTS;
 const BANNED = ['至少', '其实', '真正', '只有你', '只不过', '反而', '你会发现', '这说明你', '允许自己', '学会接纳'];
 const BANNED_RE = /把[^，。！？]{0,8}变成/;

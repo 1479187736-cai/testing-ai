@@ -5,6 +5,7 @@
 const API_BASE = ((window.PF_CONFIG && window.PF_CONFIG.apiBase) || '').replace(/\/$/, '');
 const TOKEN_KEY = 'pf_token_v2';
 const CACHE_KEY = 'pf_result_v2';
+const LOCAL_PREVIEW = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 
 const state = {
   questions: [],
@@ -19,10 +20,16 @@ const state = {
   locked: false,
   submitting: false,
   cardUrl: null,
+  cardKey: '',
+  cardPromise: null,
+  pendingProgress: null,
+  saving: null,
+  progressConflict: null,
+  draftSaved: false,
+  authEpoch: 0,
   offline: false,
   preview: false,
   starting: false,
-  candidate: false,
 };
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -37,7 +44,13 @@ function saveToken(token) {
   try { localStorage.setItem(TOKEN_KEY, token); } catch { /* private mode */ }
 }
 function clearAuth() {
+  state.authEpoch += 1;
   state.token = '';
+  state.run = null;
+  state.pendingProgress = null;
+  state.progressConflict = null;
+  state.cardUrl = null;
+  state.cardKey = '';
   state.me = null;
   state.result = null;
   try {
@@ -63,21 +76,23 @@ async function api(path, { method = 'GET', body, auth = true } = {}) {
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (auth && state.token) headers.Authorization = `Bearer ${state.token}`;
-  let res;
+  let res, data;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
   try {
     res = await fetch(`${API_BASE}${path}`, {
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
       cache: 'no-store',
+      signal: controller.signal,
     });
+    data = await res.json();
   } catch {
     const err = new Error('network');
     err.code = 'network';
     throw err;
-  }
-  let data = null;
-  try { data = await res.json(); } catch { /* noop */ }
+  } finally { clearTimeout(timeout); }
   if (!res.ok) {
     const err = new Error((data && data.error) || 'http_error');
     err.status = res.status;
@@ -122,36 +137,84 @@ function normalizeAnswers(arr) {
   return out;
 }
 
-function loadScript(src) {
-  return new Promise((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = src;
-    s.onload = resolve;
-    s.onerror = reject;
-    document.head.appendChild(s);
-  });
-}
-
 /* ---------- boot ---------- */
 async function loadQuiz() {
-  const res = await fetch('/shared/quiz.json', { cache: 'no-store' });
-  if (!res.ok) throw new Error('quiz load failed');
-  const data = await res.json();
+  let data;
+  try {
+    const response = await fetch('/shared/quiz.json', { cache: 'no-store' });
+    if (!response.ok) throw new Error('quiz unavailable');
+    data = await response.json();
+    try { localStorage.setItem('pf_quiz_v1', JSON.stringify(data)); } catch { /* optional cache */ }
+  } catch (error) {
+    try { data = JSON.parse(localStorage.getItem('pf_quiz_v1') || 'null'); } catch { /* no cache */ }
+    if (!data) throw error;
+  }
   state.questions = data.questions;
   state.version = data.version;
 }
 
+function draftKey(id) { return `pf_draft_v1:${id}`; }
+function storeDraft() {
+  if (!state.run || state.preview || state.progressConflict) return false;
+  try {
+    const draft = { run: state.run, questions: state.questions, version: state.version,
+      answers: state.answers.slice(), index: state.index, at: Date.now() };
+    localStorage.setItem(draftKey(state.run.id), JSON.stringify(draft));
+    localStorage.setItem(`pf_active_v1:${state.token}`, state.run.id);
+    return true;
+  } catch { return false; }
+}
+function readDraft(id) {
+  try { return JSON.parse(localStorage.getItem(draftKey(id)) || 'null'); } catch { return null; }
+}
+function removeDraft(id) {
+  try {
+    localStorage.removeItem(draftKey(id));
+    localStorage.removeItem(`pf_active_v1:${state.token}`);
+  } catch { /* storage disabled */ }
+}
+function syncStatus(message) {
+  const el = $('#syncStatus');
+  if (el) el.textContent = message;
+  const conflict = $('#syncConflict');
+  if (conflict) conflict.hidden = !state.progressConflict;
+}
+function applyRun(run) {
+  state.run = { ...run, revision: run.revision || 0 };
+  if (run.questions) state.questions = run.questions;
+  if (run.version) state.version = run.version;
+  state.answers = normalizeAnswers(run.answers);
+  state.index = Math.max(0, Math.min(15, run.index || 0));
+  state.progressConflict = null;
+  const local = readDraft(run.id);
+  if (local && local.version === state.version) {
+    const same = JSON.stringify(normalizeAnswers(local.answers)) === JSON.stringify(state.answers);
+    if (local.run.revision === state.run.revision || same) {
+      state.answers = normalizeAnswers(local.answers);
+      state.index = Math.max(0, Math.min(15, local.index || 0));
+    } else {
+      state.progressConflict = { server: run, local };
+    }
+  }
+  state.seenPartTwo = state.index >= 8;
+  syncStatus(state.progressConflict ? '另一处更新了进度，请选择要继续的答案。' : '进度已恢复');
+}
 function applyMe(me) {
   state.me = me;
   state.result = me.result || null;
-  if (me.activeRun) {
-    state.run = { id: me.activeRun.id };
-    state.answers = normalizeAnswers(me.activeRun.answers);
-    state.index = Math.max(0, Math.min(15, me.activeRun.index || 0));
-    state.seenPartTwo = state.index >= 8;
-  } else {
-    state.run = null;
-  }
+  if (me.activeRun) applyRun(me.activeRun);
+  else { state.run = null; state.progressConflict = null; }
+}
+function resolveProgress(useLocal) {
+  const conflict = state.progressConflict;
+  if (!conflict) return;
+  state.progressConflict = null;
+  state.run = { ...conflict.server };
+  state.answers = normalizeAnswers(useLocal ? conflict.local.answers : conflict.server.answers);
+  state.index = Math.max(0, Math.min(15, (useLocal ? conflict.local.index : conflict.server.index) || 0));
+  state.seenPartTwo = state.index >= 8;
+  saveProgress();
+  renderQuestion();
 }
 
 function renderLanding() {
@@ -162,10 +225,10 @@ function renderLanding() {
 
   const remaining = state.me ? state.me.remainingRuns : null;
   if (state.me && state.me.result && remaining === 0) label.textContent = '查看我的档案';
-  else if (state.me && state.me.activeRun) label.textContent = `继续第 ${state.index + 1} 题`;
+  else if (state.run) label.textContent = `继续第 ${state.index + 1} 题`;
   else label.textContent = '开始建档';
 
-  codeLink.textContent = state.token ? '换一个提货码' : '已购买？输入提货码';
+  codeLink.textContent = state.token ? '换一个兑换码' : '已有兑换码？在这里输入';
 
   if (state.token && state.me) {
     note.hidden = false;
@@ -186,45 +249,53 @@ async function boot() {
   }
 
   bindStatic();
+  renderCommerce();
   const params = new URLSearchParams(location.search);
-  if (params.get('candidate') === '1') {
-    try {
-      await loadScript('js/copy-candidate.js');
-      state.candidate = true;
-    } catch { /* 回退到 data.js 占位 */ }
-  }
   const preview = params.get('preview');
-  if (preview) { await runPreview(preview, params); return; }
+  if (LOCAL_PREVIEW && preview) { await runPreview(preview, params); return; }
+  if (params.get('sample') === '1') { await runSample(); return; }
 
   state.token = readToken();
 
   const autoCode = params.get('c');
+  if (autoCode) {
+    params.delete('c');
+    history.replaceState(null, '', location.pathname + (params.size ? '?' + params : ''));
+  }
   if (!state.token && autoCode) {
     try {
       const data = await api('/api/redeem', { method: 'POST', body: { code: autoCode }, auth: false });
       state.token = data.token;
       saveToken(state.token);
       applyMe(data);
-      history.replaceState(null, '', location.pathname);
-      if (data.result) { renderResult(data.result); return; }
+      if (data.result && !data.activeRun) { renderResult(data.result); return; }
       await newRun();
       return;
-    } catch {
-      history.replaceState(null, '', location.pathname);
-    }
+    } catch { /* use the visible redemption form after a failed link */ }
   }
 
   if (state.token) {
     try {
       const me = await api('/api/me');
       applyMe(me);
-      if (me.result) { renderResult(me.result); return; }
+      if (me.result && !me.activeRun) { renderResult(me.result); return; }
     } catch (err) {
       if (err.status === 401) {
         clearAuth();
       } else {
+        let local = null;
+        try { local = readDraft(localStorage.getItem(`pf_active_v1:${state.token}`)); } catch { /* noop */ }
+        if (local) {
+          state.questions = local.questions;
+          state.version = local.version;
+          applyRun({ ...local.run, answers: local.answers, index: local.index });
+          state.draftSaved = true;
+          show('quiz'); renderQuestion();
+          syncStatus('暂时离线，已恢复本机答案；联网后可提交。');
+          return;
+        }
         const cached = readCache();
-        if (cached && cached.token === state.token && cached.result) {
+        if (cached && cached.token === state.token && cached.result?.presentation) {
           renderResult(cached.result, { offline: true });
           return;
         }
@@ -253,27 +324,27 @@ async function start() {
 }
 
 async function newRun() {
-  if (state.starting) return;
-  state.starting = true;
+  if (state.starting && state.starting.epoch === state.authEpoch) return;
+  const request = { epoch: state.authEpoch };
+  state.starting = request;
   const label = $('#startLabel');
   const btn = $('#startBtn');
   if (label) label.textContent = '正在进入…';
   if (btn) btn.disabled = true;
   try {
     const data = await api('/api/runs', { method: 'POST' });
+    if (request.epoch !== state.authEpoch) return;
     applyMe(data);
-    if (data.result) {
+    if (!data.run && data.result) {
       renderResult(data.result);
       return;
     }
-    state.run = { id: data.run.id };
-    state.answers = normalizeAnswers(data.run.answers);
-    state.index = data.run.index || 0;
-    state.seenPartTwo = state.index >= 8;
+    if (state.run?.id !== data.run.id) applyRun(data.run);
     track('quiz_start');
     show('quiz');
     renderQuestion();
   } catch (err) {
+    if (request.epoch !== state.authEpoch) return;
     if (err.status === 401) {
       clearAuth();
       renderLanding();
@@ -282,16 +353,18 @@ async function newRun() {
       applyMe(err.data);
       renderResult(err.data.result);
     } else if (err.status === 403) {
-      toast('此码已停用，请联系客服');
+      toast('此码已停用，请联系发码方');
       renderLanding();
     } else {
       toast('网络异常，请稍后再试');
       renderLanding();
     }
   } finally {
-    state.starting = false;
-    if (btn) btn.disabled = false;
-    if (document.querySelector('#screen-landing.active')) renderLanding();
+    if (state.starting === request) {
+      state.starting = false;
+      if (btn) btn.disabled = false;
+      if (document.querySelector('#screen-landing.active')) renderLanding();
+    }
   }
 }
 
@@ -324,7 +397,7 @@ function renderQuestion() {
     const selected = state.answers[state.index] === i ? ' sel' : '';
     return `<button class="opt${selected}" type="button" data-i="${i}" aria-pressed="${selected ? 'true' : 'false'}">
       <span class="k">${'ABCD'[i]}</span>
-      <span class="t">${o.text}</span>
+      <span class="t">${escapeHtml(o.text)}</span>
       <span class="c" aria-hidden="true"></span>
     </button>`;
   }).join('');
@@ -336,8 +409,10 @@ function renderQuestion() {
 }
 
 function choose(i) {
-  if (state.locked) return;
+  if (state.locked || state.progressConflict) return;
   if (!state.questions[state.index]) return;
+  const epoch = state.authEpoch;
+  const runId = state.run?.id;
   state.locked = true;
   state.answers[state.index] = i;
   $$('.opt').forEach((btn, idx) => {
@@ -347,17 +422,49 @@ function choose(i) {
   });
   saveProgress();
   setTimeout(() => {
+    if (epoch !== state.authEpoch || runId !== state.run?.id) return;
     state.locked = false;
-    advance();
+    if (document.querySelector('#screen-quiz.active')) advance();
   }, 280);
 }
 
 function saveProgress() {
-  if (!state.run) return;
-  api(`/api/runs/${state.run.id}/progress`, {
-    method: 'PUT',
-    body: { index: state.index, answers: state.answers },
-  }).catch(() => { /* 本地答案仍在内存，完答时会整组提交 */ });
+  if (!state.run || state.preview || state.progressConflict) return Promise.resolve();
+  state.draftSaved = storeDraft();
+  state.pendingProgress = { runId: state.run.id, epoch: state.authEpoch,
+    index: state.index, answers: state.answers.slice() };
+  if (state.saving) return state.saving;
+  state.saving = (async () => {
+    while (state.pendingProgress && !state.progressConflict) {
+      const next = state.pendingProgress;
+      state.pendingProgress = null;
+      if (next.epoch !== state.authEpoch || next.runId !== state.run?.id) continue;
+      syncStatus('正在保存…');
+      try {
+        const data = await api(`/api/runs/${next.runId}/progress`, {
+          method: 'PUT', body: { index: next.index, answers: next.answers, revision: state.run.revision },
+        });
+        if (next.epoch !== state.authEpoch || next.runId !== state.run?.id) continue;
+        state.run.revision = data.revision;
+        storeDraft();
+        syncStatus('进度已同步');
+      } catch (err) {
+        if (next.epoch !== state.authEpoch || next.runId !== state.run?.id) continue;
+        state.pendingProgress = null;
+        if (err.status === 409 && err.data?.activeRun) {
+          state.progressConflict = { server: err.data.activeRun, local: readDraft(next.runId) || {
+            run: state.run, answers: state.answers.slice(), index: state.index } };
+          syncStatus('另一处更新了进度，请选择要继续的答案。');
+        } else if (err.status === 401 || err.status === 403) {
+          syncStatus('登录已过期或兑换码停用。本机答案保留，请重新兑换或联系发码方。');
+        } else {
+          syncStatus(state.draftSaved ? '尚未同步，答案已保存在本机；联网后自动重试。' : '尚未保存，请保持页面打开并重试。');
+        }
+        break;
+      }
+    }
+  })().finally(() => { state.saving = null; });
+  return state.saving;
 }
 
 function advance() {
@@ -374,11 +481,12 @@ function advance() {
   }
   if (state.index >= 15) { finish(); return; }
   state.index += 1;
+  saveProgress();
   renderQuestion();
 }
 
 function goBack() {
-  if (state.locked || state.index === 0) return;
+  if (state.locked || state.index === 0 || state.progressConflict) return;
   state.index -= 1;
   saveProgress();
   renderQuestion();
@@ -394,6 +502,7 @@ function playAnalysis() {
 
 async function finish() {
   if (state.submitting) return;
+  if (state.progressConflict) { toast('请先选择要保留的进度'); return; }
   if (!state.run) {
     if (state.preview) { toast('预览模式不提交'); }
     return;
@@ -402,17 +511,24 @@ async function finish() {
     toast('还有题没答完');
     return;
   }
+  const completedRunId = state.run.id;
+  const epoch = state.authEpoch;
   state.submitting = true;
   show('analysis');
   playAnalysis();
   try {
+    if (state.saving) await state.saving;
+    if (epoch !== state.authEpoch) return;
+    if (state.progressConflict) { show('quiz'); return; }
     const [data] = await Promise.all([
       api(`/api/runs/${state.run.id}/complete`, {
         method: 'POST',
-        body: { answers: state.answers },
+        body: { answers: state.answers, revision: state.run.revision },
       }),
       sleep(1200),
     ]);
+    if (epoch !== state.authEpoch) return;
+    removeDraft(completedRunId);
     state.result = data.result;
     applyMe(data);
     cacheResult(data.result);
@@ -420,7 +536,12 @@ async function finish() {
     track('quiz_finish', { E: data.result.E, D: data.result.D, G: data.result.G, direction: data.result.direction });
     renderResult(data.result);
   } catch (err) {
-    if (err.status === 409 && err.data && err.data.result) {
+    if (err.status === 409 && err.data?.error === 'progress_conflict' && err.data.activeRun) {
+      state.progressConflict = { server: err.data.activeRun, local: readDraft(completedRunId) || {
+        answers: state.answers.slice(), index: state.index } };
+      syncStatus('另一处更新了进度，请先确认答案。');
+      show('quiz'); renderQuestion();
+    } else if (err.status === 409 && err.data && err.data.result) {
       applyMe(err.data);
       renderResult(err.data.result);
     } else if (err.status === 401) {
@@ -428,6 +549,7 @@ async function finish() {
       show('landing');
       openCode();
     } else {
+      $('#submitError').textContent = err.status === 403 ? '兑换码已停用，请联系发码方。请保持本页打开。' : state.draftSaved ? '答案保留在本机，联网后可以重新提交。' : '浏览器未能保存草稿，请保持本页打开，联网后重新提交。';
       show('error');
     }
   } finally {
@@ -436,15 +558,37 @@ async function finish() {
 }
 
 function markQuotes(text) {
-  return String(text).replace(/“([^”]{1,16})”/g, '<span class="nw">“$1”</span>');
+  return escapeHtml(text).replace(/“([^”]{1,16})”/g, '<span class="nw">“$1”</span>');
 }
 function stripEndPeriod(text) {
   return String(text).replace(/。\s*$/, '');
 }
 
-function getCopy(r) {
-  const table = state.candidate && window.PF_CANDIDATE_RESULTS ? window.PF_CANDIDATE_RESULTS : RESULTS;
-  return table[`${r.persona}-${r.burnout}`] || RESULTS['J-P'];
+function getCopy(r) { return r.presentation?.copy || RESULTS[`${r.persona}-${r.burnout}`]; }
+function getPersona(r) { return r.presentation?.persona || PERSONAS[r.persona]; }
+function getBurnout(r) { return r.presentation?.burnout || BURNOUTS[r.burnout]; }
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function resultContext(r) {
+  let text = r.D < 25 ? '本次选择中的消耗信号较少；下面是相对接近的应对方式，不代表你有明显内耗。'
+    : r.D >= 75 ? '本次选择中，反复惦记或投入的情况较多。分数不是心理健康诊断。'
+      : '下面只描述本次选择中相对接近的倾向，不是固定的人格标签。';
+  if (r.personaCandidates?.length > 1 || r.burnoutCandidates?.length > 1) {
+    const ps = (r.personaCandidates || [r.persona]).map((k) => PERSONAS[k].name).join('、');
+    const bs = (r.burnoutCandidates || [r.burnout]).map((k) => BURNOUTS[k].name).join('、');
+    text += ` 存在并列倾向：${ps} / ${bs}。当前展示按同一规则选出的一组，可结合其他并列项看。`;
+  }
+  return text;
+}
+function evidenceHtml(r) {
+  if (!r.evidence) return '<p class="micro">这份旧版结果没有保存逐题解释；保留原版文案供回看。</p>';
+  const selected = r.evidence.filter((x) => x.type === r.persona || x.type === r.burnout);
+  return `<details class="evidence"><summary>为什么得到这组结果？</summary>
+    <p>两组各 8 题，每次选择给对应方向一票。下列是你选择过的相关选项；少量选择不能证明固定人格。</p>
+    <ul>${selected.map((x) => `<li>${escapeHtml(x.question)}<br><b>${escapeHtml(x.answer)}</b></li>`).join('')}</ul>
+    <p>并列时依次参考高投入选项数、最后选中的题号。E / D 是所选情境的投入刻度，G 只是两数之差；不是准确率或健康分。</p>
+    </details>`;
 }
 
 /* ---------- result ---------- */
@@ -452,8 +596,8 @@ function renderResult(result, opts = {}) {
   state.result = result;
   state.offline = !!opts.offline;
   if (!state.preview && state.token) cacheResult(result);
-  const p = PERSONAS[result.persona];
-  const b = BURNOUTS[result.burnout];
+  const p = getPersona(result);
+  const b = getBurnout(result);
   const copy = getCopy(result);
   const dir = DIRECTIONS[result.direction];
   const band = BANDS[result.bandIndex] || BANDS[0];
@@ -466,14 +610,17 @@ function renderResult(result, opts = {}) {
 
   const remaining = state.me ? state.me.remainingRuns : null;
   let retest = '';
-  if (state.offline) retest = '<p class="micro">离线查看 · 上次同步的结果</p>';
+  if (state.preview) retest = '<button id="sampleBack" class="link" type="button">返回首页</button>';
+  else if (state.offline) retest = '<p class="micro">离线查看 · 上次同步的结果</p>';
   else if (remaining === null) retest = '';
   else if (remaining > 0) retest = `<button id="againBtn" class="link" type="button">再测一次（还剩 ${remaining} 次）</button>`;
-  else retest = `<p class="micro">本码已完成 ${state.me.runsUsed} 次测试 · 重测需重新购买</p>`;
+  else retest = `<p class="micro">本码已完成 ${state.me.runsUsed} 次测试 · 再测需新的兑换码</p>`;
 
   $('#resultBody').innerHTML = `
-    <p class="kicker mono">你的线上人设档案 · ${formatDate(result.createdAt)}</p>
+    <p class="kicker mono">本次情境选择 · ${formatDate(result.createdAt)}</p>
 
+    ${state.preview ? '<p class="notice">示例结果 · 不是你的测试结果</p>' : ''}
+    <p class="notice">${escapeHtml(resultContext(result))}</p>
     <header class="rhead">
       <h1 class="pname">${p.name}</h1>
       <div class="pen">${p.en}</div>
@@ -486,39 +633,40 @@ function renderResult(result, opts = {}) {
     </header>
 
     <section class="sec">
-      <div class="seclabel">01 / 现场</div>
+      <div class="seclabel">01 / 你可能熟悉的场面</div>
+      <p class="micro">以下是虚构的示例故事，细节未必发生在你身上。</p>
       <div class="story">${copy.scene.split('\n\n').map((t) => `<p>${markQuotes(t)}</p>`).join('')}</div>
     </section>
 
     <section class="sec">
-      <div class="seclabel">02 / 截图句</div>
+      <div class="seclabel">02 / 想分享的一句</div>
       <blockquote class="shotquote">${markQuotes(stripEndPeriod(copy.screenshot))}</blockquote>
     </section>
 
     <section class="sec">
-      <div class="seclabel">03 / 连接</div>
+      <div class="seclabel">03 / 一个细节</div>
       <p class="connect">${markQuotes(copy.connection)}</p>
     </section>
 
     <section class="sec">
-      <div class="seclabel">04 / 机制</div>
+      <div class="seclabel">04 / 一点观察</div>
       <p class="explain">${copy.explanation}</p>
       <p class="advice"><span>可以试试</span>${copy.advice}</p>
     </section>
 
     <section class="sec">
-      <div class="seclabel">05 / 反差指数</div>
+      <div class="seclabel">05 / 两组选择的差距</div>
       <div class="grow">
         <div>
           <div class="gnum" id="gnum">0</div>
-          <div class="glab">反差指数 G</div>
+          <div class="glab">两项差距 G</div>
           <div class="formula">|${result.E} − ${result.D}|</div>
         </div>
         <div class="dir">${dir.label}${dir.arrow ? `<span class="arrow">${dir.arrow}</span>` : ''}</div>
       </div>
       <div class="bars">
         <div>
-          <div class="barline"><span>E 对外用力</span><span>${result.E}</span></div>
+          <div class="barline"><span>E 表达投入</span><span>${result.E}</span></div>
           <div class="track"><i class="e" data-w="${result.E}"></i></div>
         </div>
         <div>
@@ -531,18 +679,23 @@ function renderResult(result, opts = {}) {
     </section>
 
     <section class="sec">
-      <div class="seclabel">06 / 档案卡</div>
+      <div class="seclabel">06 / 留一张结果卡</div>
       <figure class="cardshow"><img id="cardPreview" alt="你的线上人设档案卡"></figure>
       <button id="saveBtn" class="btn-primary" type="button"><span>保存档案卡</span><span aria-hidden="true">↓</span></button>
       <div style="text-align:center"><button id="copyBtn" class="link" type="button">复制分享文案</button></div>
     </section>
 
+    ${evidenceHtml(result)}
     <footer class="resfoot">
       ${retest}
+      <button id="resultCode" class="link" type="button">换一个兑换码</button>
+      <a class="link" href="info.html">使用与隐私说明</a>
       <p class="micro">娱乐性自我观察，非心理测评</p>
     </footer>
   `;
 
+  $('#sampleBack')?.addEventListener('click', () => { location.href = location.pathname; });
+  $('#resultCode')?.addEventListener('click', openCode);
   const saveBtn = $('#saveBtn');
   if (saveBtn) saveBtn.addEventListener('click', openCard);
   const copyBtn = $('#copyBtn');
@@ -559,12 +712,14 @@ function renderResult(result, opts = {}) {
     $$('.track i').forEach((el) => { el.style.width = `${el.dataset.w}%`; });
   });
   animateNumber($('#gnum'), result.G, 700);
+  const shownKey = cardKey(result);
   ensureCard().then((url) => {
+    if (shownKey !== cardKey(state.result)) return;
     const img = $('#cardPreview');
     if (!img) return;
     img.onload = () => img.classList.add('ready');
     img.src = url;
-  }).catch(() => { /* 卡片失败不影响结果 */ });
+  }).catch(() => { const el = $('#cardPreview'); if (el) el.alt = '卡片生成失败，请点击保存档案卡重试'; });
 }
 
 function animateNumber(el, target, ms) {
@@ -586,11 +741,12 @@ function animateNumber(el, target, ms) {
 /* ---------- share ---------- */
 function shareText() {
   const r = state.result;
-  const p = PERSONAS[r.persona];
-  const b = BURNOUTS[r.burnout];
+  const p = getPersona(r);
+  const b = getBurnout(r);
   const copy = getCopy(r);
   const dir = DIRECTIONS[r.direction];
-  return `我的线上人设是「${p.name}」，私下是「${b.name}」。\n${copy.screenshot}\n反差指数 ${r.G}，${dir.label}。\n${CONFIG.search}`;
+  return `我这次更接近「${p.name} / ${b.name}」。\n${copy.screenshot}\n两项差距 ${r.G}，${dir.label}。\n${state.preview ? "示例卡，非个人测试结果" : "娱乐性情境测试，非心理诊断"}
+${CONFIG.search}`;
 }
 
 async function copyShare() {
@@ -607,7 +763,7 @@ async function copyShare() {
     document.body.appendChild(ta);
     ta.select();
     try {
-      document.execCommand('copy');
+      if (!document.execCommand('copy')) throw new Error('copy failed');
       toast('已复制分享文案');
       track('share_copy');
     } catch {
@@ -617,22 +773,25 @@ async function copyShare() {
   }
 }
 
+function cardKey(r) { return JSON.stringify([r, state.preview]); }
 async function ensureCard() {
-  if (state.cardUrl) return state.cardUrl;
-  if (!davidImg.complete || !davidImg.naturalWidth) {
-    await new Promise((resolve) => {
-      const done = () => {
-        davidImg.removeEventListener('load', done);
-        davidImg.removeEventListener('error', done);
-        resolve();
-      };
-      davidImg.addEventListener('load', done);
-      davidImg.addEventListener('error', done);
-      setTimeout(done, 2500);
-    });
-  }
-  state.cardUrl = drawCard(state.result);
-  return state.cardUrl;
+  const result = state.result;
+  const key = cardKey(result);
+  if (state.cardUrl && state.cardKey === key) return state.cardUrl;
+  if (state.cardPromise?.key === key) return state.cardPromise.promise;
+  const promise = (async () => {
+    if (!davidImg.complete || !davidImg.naturalWidth) {
+      await new Promise((resolve) => {
+        const done = () => { davidImg.removeEventListener('load', done); davidImg.removeEventListener('error', done); resolve(); };
+        davidImg.addEventListener('load', done); davidImg.addEventListener('error', done); setTimeout(done, 2500);
+      });
+    }
+    const url = drawCard(result);
+    if (key === cardKey(state.result)) { state.cardKey = key; state.cardUrl = url; }
+    return url;
+  })();
+  state.cardPromise = { key, promise };
+  return promise;
 }
 
 async function openCard() {
@@ -640,11 +799,13 @@ async function openCard() {
   const btn = $('#saveBtn');
   if (btn) { btn.disabled = true; btn.firstElementChild.textContent = '正在生成…'; }
   try {
+    const key = cardKey(state.result);
     const url = await ensureCard();
+    if (key !== cardKey(state.result)) return;
     $('#cardImg').src = url;
     $('#cardDownload').href = url;
     openOverlay('cardModal');
-    track('card_save', { G: state.result.G });
+    track('card_open', { G: state.result.G });
   } catch {
     toast('生成失败，请重试');
   } finally {
@@ -688,8 +849,8 @@ function drawCard(r) {
   const pink = '#F27E9F';
   const acid = '#C9E23A';
 
-  const p = PERSONAS[r.persona];
-  const b = BURNOUTS[r.burnout];
+  const p = getPersona(r);
+  const b = getBurnout(r);
   const copy = getCopy(r);
   const dir = DIRECTIONS[r.direction];
   const band = BANDS[r.bandIndex] || BANDS[0];
@@ -721,7 +882,7 @@ function drawCard(r) {
   g.fillRect(64, 112, 952, 1);
 
   g.font = `900 46px ${SANS}`;
-  g.fillText('线上人设档案', 64, 180);
+  g.fillText(state.preview ? '示例结果 · 非个人档案' : '本次情境选择', 64, 180);
   g.fillStyle = muted;
   g.font = `500 15px ${MONO}`;
   g.fillText('PERSONALITY ARCHIVE / ISSUE 016', 64, 206);
@@ -766,7 +927,7 @@ function drawCard(r) {
   // 截图句
   g.fillStyle = muted;
   g.font = `500 15px ${MONO}`;
-  g.fillText('截图句 / SCREENSHOT', 64, 646);
+  g.fillText('想分享的一句 / QUOTE', 64, 646);
   const shotText = stripEndPeriod(copy.screenshot);
   let shot = wrapText(g, shotText, 952, `400 46px ${SERIF}`);
   if (shotText.includes('：') && shot.length === 1) {
@@ -784,7 +945,7 @@ function drawCard(r) {
   g.fillRect(64, 850, 952, 96);
   g.fillStyle = muted;
   g.font = `500 13px ${MONO}`;
-  g.fillText('连接 / NOTE', 88, 880);
+  g.fillText('一个细节 / NOTE', 88, 880);
   const conn = wrapText(g, copy.connection, 880, `400 24px ${SANS}`);
   conn.slice(0, 2).forEach((line, i) => {
     g.fillStyle = '#2E271F';
@@ -798,7 +959,7 @@ function drawCard(r) {
   g.fillText(String(r.G), 64, 1045);
   g.fillStyle = muted;
   g.font = `500 17px ${MONO}`;
-  g.fillText('反差指数 G', 66, 1077);
+  g.fillText('两项差距 G', 66, 1077);
   g.font = `500 13px ${MONO}`;
   g.fillText(`|${r.E} − ${r.D}|`, 66, 1101);
 
@@ -814,7 +975,7 @@ function drawCard(r) {
   g.fillText(String(r.E), 420, 1037);
   g.fillStyle = muted;
   g.font = `500 16px ${MONO}`;
-  g.fillText('E 对外用力', 422, 1069);
+  g.fillText('E 表达投入', 422, 1069);
   bar(422, 1085, 180, r.E / 100, acid);
 
   g.fillStyle = ink;
@@ -837,12 +998,12 @@ function drawCard(r) {
 
   g.fillStyle = ink;
   g.font = `700 22px ${SANS}`;
-  g.fillText('小红书搜：线上人设测试', 64, 1338);
+  g.fillText(state.preview ? '示例卡 · 非个人测试结果' : '内耗档案室 · 本次倾向', 64, 1338);
   g.fillStyle = muted;
   g.font = `400 15px ${SANS}`;
-  g.fillText('娱乐性自我观察，非心理测评', 64, 1364);
+  g.fillText('虚构场景供参考 · 差距小不代表消耗低', 64, 1364);
   g.font = `400 12px ${MONO}`;
-  g.fillText('Photo: George M. Groutas / CC BY 2.0', 64, 1388);
+  g.fillText('Photo adapted: George M. Groutas / CC BY 2.0', 64, 1388);
 
   g.textAlign = 'right';
   g.font = `500 13px ${MONO}`;
@@ -878,26 +1039,34 @@ function openCode() {
 async function submitCode() {
   const input = $('#codeInput');
   const value = input.value.replace(/\s/g, '');
-  if (!value) return;
+  if (!value) { $('#codeErr').textContent = '请先输入兑换码'; $('#codeErr').hidden = false; input.focus(); return; }
+  if ($('#codeSubmit').disabled) return;
   const btn = $('#codeSubmit');
   btn.disabled = true;
   $('#codeErr').hidden = true;
   try {
     const data = await api('/api/redeem', { method: 'POST', body: { code: value }, auth: false });
+    state.authEpoch += 1;
+    state.locked = false;
+    state.pendingProgress = null;
+    state.cardUrl = null;
+    state.cardKey = '';
+    if (state.preview) history.replaceState(null, '', location.pathname);
+    state.preview = false;
     state.token = data.token;
     saveToken(state.token);
     applyMe(data);
     closeOverlay('codeModal');
     track('code_submit', { success: true });
-    if (data.result) {
+    if (data.result && !data.activeRun) {
       renderResult(data.result);
     } else {
       await newRun();
     }
   } catch (err) {
     track('code_submit', { success: false, status: err.status || 0 });
-    const msg = err.status === 404 ? '口令无效，检查一下有没有输错'
-      : err.status === 403 ? '此码已停用，请联系客服'
+    const msg = [400, 404].includes(err.status) ? '兑换码无效，请核对完整兑换码'
+      : err.status === 403 ? '此码已停用，请联系发码方'
         : err.status === 429 ? '试得太频繁了，过几分钟再试'
           : '网络异常，请稍后再试';
     $('#codeErr').textContent = msg;
@@ -909,6 +1078,16 @@ async function submitCode() {
 
 /* ---------- bindings ---------- */
 function bindStatic() {
+  $('#sampleBtn').addEventListener('click', () => { location.href = '?sample=1'; });
+  $('#useCloud').addEventListener('click', () => resolveProgress(false));
+  $('#useLocal').addEventListener('click', () => resolveProgress(true));
+  $('#retrySync').addEventListener('click', saveProgress);
+  $('#quizHome').addEventListener('click', () => { storeDraft(); renderLanding(); show('landing'); });
+  $('#errorCode').addEventListener('click', openCode);
+  $('#errorBack').addEventListener('click', () => { show('quiz'); renderQuestion(); });
+  $('#cardDownload').addEventListener('click', () => track('card_download_click'));
+  window.addEventListener('online', () => { if (state.run) saveProgress(); });
+  window.addEventListener('pagehide', storeDraft);
   $('#startBtn').addEventListener('click', start);
   $('#codeLink').addEventListener('click', () => {
     if (state.token) {
@@ -931,7 +1110,7 @@ function bindStatic() {
   });
   $('#codeInput').addEventListener('input', () => {
     const el = $('#codeInput');
-    el.value = el.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 14);
+    el.value = el.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 32);
     $('#codeErr').hidden = true;
   });
 
@@ -946,7 +1125,7 @@ function bindStatic() {
     if (e.key === 'Escape') {
       $$('.overlay').forEach((o) => { if (!o.hidden) closeOverlay(o.id); });
     }
-    if (document.querySelector('#screen-quiz.active')) {
+    if (document.querySelector('#screen-quiz.active') && !$$('.overlay').some((o) => !o.hidden) && !['INPUT', 'TEXTAREA'].includes(e.target.tagName)) {
       if (e.key === 'ArrowLeft') goBack();
       const idx = 'abcd'.indexOf(e.key.toLowerCase());
       if (idx >= 0) {
@@ -957,11 +1136,27 @@ function bindStatic() {
   });
 }
 
+function renderCommerce() {
+  const config = window.PF_CONFIG || {};
+  const link = $('#purchaseLink');
+  const allowed = (url) => { try { return new URL(url).protocol === 'https:'; } catch { return false; } };
+  const ready = config.salesEnabled === true && config.merchantName && config.supportText && allowed(config.purchaseUrl);
+  if (ready) { link.href = config.purchaseUrl; link.hidden = false; $('#saleStatus').textContent = '商品内容、价格与售后以店铺商品页为准。'; }
+  else { link.hidden = true; $('#saleStatus').textContent = '暂未开售 · 可先看示例；已有兑换码仍可使用。'; }
+}
+async function runSample() {
+  state.preview = true;
+  state.me = null;
+  const result = { persona: 'F', burnout: 'T', E: 50, D: 50, G: 0, direction: 'balanced',
+    bandIndex: 0, serial: 'DEMO', createdAt: Date.now(), version: state.version };
+  renderResult(result);
+}
+
 /* ---------- previews ---------- */
 async function runPreview(kind, params) {
   state.preview = true;
-  const p = (params.get('p') || 'J').split('-')[0];
-  const b = (params.get('b') || 'P').split('-')[0];
+  const p = (params.get('p') || 'F').split('-')[0];
+  const b = (params.get('b') || 'T').split('-')[0];
   const E = Math.max(0, Math.min(100, Number(params.get('e') ?? 88)));
   const D = Math.max(0, Math.min(100, Number(params.get('d') ?? 42)));
   const G = Math.abs(E - D);

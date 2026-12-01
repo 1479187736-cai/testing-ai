@@ -20,3 +20,8 @@ worker/src/quiz.json
 .env
 worker/.secrets.prod.txt
 worker/.secrets*.txt
+
+worker/src/content.json
+dist/
+test-results/
+private-backup*.sql

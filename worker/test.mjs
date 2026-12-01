@@ -29,7 +29,7 @@ async function adminCreate(maxRuns = 1) {
   const r = await req('/api/admin/codes', {
     method: 'POST',
     admin: ADMIN,
-    body: { count: 1, maxRuns, orderNo: 'WORKER-TEST' },
+    body: { count: 1, maxRuns, orderNo: `WORKER-TEST-${crypto.randomUUID()}` },
   });
   assert.equal(r.status, 201);
   return r.data.codes[0];

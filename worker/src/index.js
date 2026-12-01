@@ -1,6 +1,6 @@
 import { computeResult } from './scoring.js';
 import {
-  buildMe, completeRun, createCode, disableCode, findByToken, findCodeByPlaintext,
+  buildMe, cleanup, eraseCode, completeRun, createCode, disableCode, findByToken, findCodeByPlaintext,
   issueToken, listCodes, normalizeCode, rateLimit, startRun, updateProgress,
 } from './store.js';
 
@@ -67,7 +67,9 @@ async function readJson(request) {
     throw err;
   }
   try {
-    return JSON.parse(text);
+    const value = JSON.parse(text);
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('invalid object');
+    return value;
   } catch {
     const err = new Error('invalid json');
     err.code = 'invalid_json';
@@ -76,6 +78,7 @@ async function readJson(request) {
 }
 
 export default {
+  async scheduled(event, env, ctx) { ctx.waitUntil(cleanup(env.DB)); },
   async fetch(request, env) {
     const url = new URL(request.url);
     const cors = corsHeaders(request, env);
@@ -89,7 +92,8 @@ export default {
 
     try {
       if (url.pathname === '/api/health' && request.method === 'GET') {
-        return json({ ok: true, runtime: 'cloudflare-worker', time: Date.now() }, 200, cors);
+        await env.DB.prepare('SELECT 1 AS ok FROM codes LIMIT 1').first();
+        return json({ ok: true, database: true, runtime: 'cloudflare-worker', time: Date.now() }, 200, cors);
       }
 
       /* ---------- 兑换 ---------- */
@@ -134,13 +138,17 @@ export default {
         const code = await findByToken(env.DB, bearer(request));
         if (!code) return fail(401, 'unauthorized', cors);
         const body = await readJson(request);
-        const index = Number(body.index);
+        const index = body.index;
         if (!Number.isInteger(index) || index < 0 || index > 15) return fail(400, 'invalid_index', cors);
         if (!validAnswers(body.answers)) return fail(400, 'invalid_answers', cors);
 
-        const ok = await updateProgress(env.DB, code, progress[1], index, body.answers);
-        if (!ok) return fail(404, 'run_not_found', cors);
-        return json({ ok: true }, 200, cors);
+        if (body.revision != null && (!Number.isInteger(body.revision) || body.revision < 0)) return fail(400, 'invalid_revision', cors);
+        const out = await updateProgress(env.DB, code, progress[1], index, body.answers, body.revision);
+        if (out.error === 'disabled') return fail(403, 'code_disabled', cors);
+        if (out.error === 'progress_conflict') return fail(409, out.error, cors, await buildMe(env.DB, code));
+        if (out.error === 'not_found') return fail(404, 'run_not_found', cors);
+        if (out.error) return fail(409, out.error, cors, { ...await buildMe(env.DB, code) });
+        return json({ ok: true, revision: out.revision }, 200, cors);
       }
 
       const complete = url.pathname.match(/^\/api\/runs\/([^/]+)\/complete$/);
@@ -154,19 +162,21 @@ export default {
 
         let out;
         try {
-          out = await completeRun(env.DB, code, complete[1], body.answers, computeResult);
+          if (body.revision != null && (!Number.isInteger(body.revision) || body.revision < 0)) return fail(400, 'invalid_revision', cors);
+          out = await completeRun(env.DB, code, complete[1], body.answers, computeResult, body.revision);
         } catch (err) {
           if (err.code === 'invalid_answers') return fail(400, 'invalid_answers', cors);
           throw err;
         }
 
         const me = await buildMe(env.DB, code);
+        if (out.error === 'progress_conflict') return fail(409, out.error, cors, me);
         if (out.error === 'not_found') return fail(404, 'run_not_found', cors);
         if (out.error === 'disabled') return fail(403, 'code_disabled', cors);
         if (out.error === 'no_runs_left') {
           return json({ error: out.error, result: out.result, ...me }, 409, cors);
         }
-        return json({ result: out.result, ...me }, 200, cors);
+        return json({ ...me, result: out.result }, 200, cors);
       }
 
       /* ---------- 管理 ---------- */
@@ -181,12 +191,15 @@ export default {
 
         if (url.pathname === '/api/admin/codes' && request.method === 'POST') {
           const body = await readJson(request);
-          const count = Math.max(1, Math.min(50, Number(body.count) || 1));
-          const maxRuns = Math.max(1, Math.min(10, Number(body.maxRuns) || 1));
+          const count = body.count === undefined ? 1 : body.count;
+          const maxRuns = body.maxRuns === undefined ? 1 : body.maxRuns;
+          if (!Number.isInteger(count) || count < 1 || count > 50 || !Number.isInteger(maxRuns) || maxRuns < 1 || maxRuns > 10) return fail(400, 'invalid_quantity', cors);
+          if (body.orderNo != null && (typeof body.orderNo !== 'string' || !body.orderNo.trim() || body.orderNo.length > 80)) return fail(400, 'invalid_order', cors);
+          if (body.orderNo && count !== 1) return fail(400, 'one_code_per_order', cors);
           const codes = [];
           for (let i = 0; i < count; i++) {
             codes.push(await createCode(env.DB, {
-              orderNo: body.orderNo ? String(body.orderNo).slice(0, 80) : null,
+              orderNo: body.orderNo ? body.orderNo.trim() : null,
               maxRuns,
               note: body.note ? String(body.note).slice(0, 200) : null,
             }, env.CODE_PEPPER));
@@ -196,9 +209,21 @@ export default {
 
         if (url.pathname === '/api/admin/codes' && request.method === 'GET') {
           const limit = Math.max(1, Math.min(200, Number(url.searchParams.get('limit')) || 50));
-          return json({ codes: await listCodes(env.DB, limit) }, 200, cors);
+          return json({ codes: await listCodes(env.DB, limit, url.searchParams.get('orderNo') || null) }, 200, cors);
         }
 
+        const erase = url.pathname.match(/^\/api\/admin\/codes\/([^/]+)\/erase$/);
+        if (erase && request.method === 'POST') {
+          const body = await readJson(request);
+          if (body.confirmId !== erase[1]) return fail(400, 'confirmation_required', cors);
+          await eraseCode(env.DB, erase[1]);
+          return json({ ok: true }, 200, cors);
+        }
+        if (url.pathname === '/api/admin/stats' && request.method === 'GET') {
+          const counts = await env.DB.prepare(`SELECT COUNT(*) AS started,
+            COUNT(CASE WHEN status = 'completed' THEN 1 END) AS completed FROM runs`).first();
+          return json({ ...counts, note: '累计开测和完答；不代表曝光、购买或分享人数' }, 200, cors);
+        }
         const disable = url.pathname.match(/^\/api\/admin\/codes\/([^/]+)\/disable$/);
         if (disable && request.method === 'POST') {
           const ok = await disableCode(env.DB, disable[1]);
@@ -211,6 +236,7 @@ export default {
 
       return fail(404, 'not_found', cors);
     } catch (err) {
+      if (err.code === 'order_conflict') return fail(409, 'order_conflict', cors);
       if (err.code === 'invalid_json' || err.code === 'payload_too_large') {
         return fail(400, err.code, cors);
       }
