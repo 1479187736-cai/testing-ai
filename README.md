@@ -90,6 +90,10 @@ npm run deploy
 配置存在 Cloudflare 侧（不在仓库里），改设置看 Workers & Pages → `testing-ai-api` → Settings → Build。
 构建日志同样在那一页；**构建失败不会影响线上版本**（继续跑上一个成功的版本）。
 
+**构建令牌**：Cloudflare 侧名为 `testing-ai-api deploys`，底层是 user token `testing-ai`（「编辑 Cloudflare Workers」模板）。
+**删掉它会立刻导致所有构建失败**（报 `build token deleted or rolled`），要换就先用 `POST /accounts/{id}/builds/tokens` 注册新令牌再 `PATCH` 配置。
+临时用来配置 Builds 的 `Workers Builds Configuration` 令牌可以随时删除，不影响 CI。
+
 部署 Worker 后会得到一个 `https://testing-ai-api.<subdomain>.workers.dev` 地址（当前：`https://testing-ai-api.acai147918.workers.dev`）。
 
 1. 把地址填到 `site/js/config.js` 的 `apiBase`（生产分支，已填好）。
