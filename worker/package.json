@@ -1,0 +1,17 @@
+{
+  "name": "burnout-archive-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "node scripts/sync-quiz.mjs",
+    "predev": "npm run sync",
+    "predeploy": "npm run sync",
+    "dev": "wrangler dev --local --port 8787",
+    "deploy": "wrangler deploy",
+    "db:local": "wrangler d1 migrations apply DB --local",
+    "db:remote": "wrangler d1 migrations apply DB --remote"
+  },
+  "devDependencies": {
+    "wrangler": "^4.169.1"
+  }
+}

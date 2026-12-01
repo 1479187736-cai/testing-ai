@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>结果文案验收 · 内耗档案室</title>
+<link rel="stylesheet" href="css/review.css">
+</head>
+<body>
+<header class="top">
+  <p class="mono kicker">COPY REVIEW / 16 · LIVE v4 · FINAL GATE</p>
+  <h1>结果文案验收</h1>
+  <p class="lede">四道门：<strong>A 类型成立</strong>、<strong>B 场景可信</strong>、<strong>C 语言自然（含传播力）</strong>、<strong>D 组合不可互换</strong>。字数、逐字、禁用词只负责排错。16 组已写入 <code>data.js</code>；先遮住类型读正文，再填证据。</p>
+
+  <div class="bar">
+    <div class="filters" id="filters">
+      <button data-filter="all" class="active">全部 16</button>
+      <button data-filter="unreviewed">未看</button>
+      <button data-filter="revise">需改</button>
+      <button data-filter="pass">通过</button>
+    </div>
+    <div class="summary mono" id="summary"></div>
+    <div class="actions">
+      <button id="blind" class="link">遮住类型</button>
+      <button id="export" class="btn">导出验收结果</button>
+      <button id="reset" class="link">清空</button>
+    </div>
+  </div>
+
+  <p class="legend mono">A 两维证据 + 其他类型不能解释 / B 无连续证明动作、无硬拼 / C 连接不总结、机制不诊断、有记得住的瞬间 / D 换组不通。四门全过才能通过。</p>
+</header>
+
+<main id="list"></main>
+
+<script src="js/data.js"></script>
+<script src="js/review.js"></script>
+</body>
+</html>

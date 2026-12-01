@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6EFE0">
+<title>你的线上人设，是靠哪种内耗撑起来的？</title>
+<meta name="description" content="16 道生活情境题，测出你的线上人设与私下内耗。娱乐性自我观察，非心理测评。">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <section id="screen-landing" class="screen active">
+    <header class="bar">
+      <span class="mono">PERSONALITY FILE</span>
+      <span class="mono">NO.016 / 2026</span>
+    </header>
+    <main class="landing">
+      <p class="kicker mono">线上人设档案 · 16 道情境题</p>
+      <h1 class="hero">你的线上人设，<br>是靠哪种<span class="circled">内耗<svg class="scribble" viewBox="0 0 120 58" preserveAspectRatio="none" aria-hidden="true"><path d="M31 10C14 13 5 25 9 37c5 14 42 18 70 12 24-5 37-18 30-30C101 6 58 3 33 11"/></svg></span><br>撑起来的？</h1>
+      <p class="intro">16 道生活情境题。3 分钟。<br>没有正确答案，只有你干过的那些事。</p>
+      <figure class="fig">
+        <img src="assets/david.jpg" width="900" height="1125" alt="一尊戴着粉色像素墨镜的古典雕塑" fetchpriority="high">
+        <figcaption class="mono">FIG. 01 — 线上人格，1504</figcaption>
+        <span class="tag mono">4 种人设 × 4 种内耗</span>
+      </figure>
+      <div class="cta">
+        <button id="startBtn" class="btn-primary" type="button"><span id="startLabel">开始建档</span><span aria-hidden="true">→</span></button>
+        <button id="codeLink" class="link" type="button">已购买？输入提货码</button>
+        <p id="landingNote" class="landing-note mono" hidden></p>
+      </div>
+      <footer class="foot">
+        <span class="mono">16 Q · 3 MIN · 1 FILE</span>
+        <span class="mono">娱乐性自我观察，非心理测评</span>
+        <a class="credit" href="https://commons.wikimedia.org/wiki/File:Michelangelo_David_crop.jpg" target="_blank" rel="noopener">图像：George M. Groutas / CC BY 2.0</a>
+      </footer>
+    </main>
+  </section>
+
+  <section id="screen-quiz" class="screen">
+    <header class="bar quizbar">
+      <button id="backBtn" class="back" type="button" aria-label="上一题">←</button>
+      <span id="qcount" class="mono">01 / 16</span>
+    </header>
+    <div id="progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="16" aria-valuenow="1" aria-label="答题进度"></div>
+    <main class="quiz">
+      <div class="qmeta">
+        <span id="partLabel" class="mono">PART 01 · 线上表达</span>
+        <span id="qid" class="mono muted">Q01</span>
+      </div>
+      <h2 id="qtitle" class="qtitle" aria-live="polite"></h2>
+      <div id="options" class="options"></div>
+      <p class="hint mono"><span>选完自动下一题 · 可返回修改</span><span id="qfoot">Q01</span></p>
+    </main>
+  </section>
+
+  <section id="screen-transition" class="screen center">
+    <div class="trans">
+      <span class="trans-rule" aria-hidden="true"></span>
+      <p class="mono muted">PART 02 / 私下行为</p>
+      <h2>下面问点更私人的。</h2>
+      <p class="mono muted">还有 8 题 · 可以把手机拿近一点</p>
+    </div>
+  </section>
+
+  <section id="screen-analysis" class="screen center">
+    <div class="analyze">
+      <p class="mono muted">READING 16 SHEETS</p>
+      <h2 class="an-h">正在装订你的档案</h2>
+      <div class="scan"><i></i></div>
+      <p class="an an1 mono">读到 16 张回执</p>
+      <p class="an mono">比对线上与私下</p>
+      <p class="an mono">盖章</p>
+    </div>
+  </section>
+
+  <section id="screen-error" class="screen center">
+    <div class="trans">
+      <p class="mono muted">SUBMIT FAILED</p>
+      <h2>档案没装订上。</h2>
+      <p class="mono muted">答案还在，再试一次。</p>
+      <button id="retrySubmit" class="btn-primary" type="button"><span>重新提交</span><span aria-hidden="true">→</span></button>
+    </div>
+  </section>
+
+  <section id="screen-result" class="screen">
+    <header class="bar">
+      <span id="rSerial" class="mono">FILE NO.0000</span>
+      <span class="mono">已归档</span>
+    </header>
+    <main id="resultBody" class="result"></main>
+  </section>
+
+</div>
+
+<div id="codeModal" class="overlay" role="dialog" aria-modal="true" aria-labelledby="codeTitle" hidden>
+  <div class="panel">
+    <div class="panel-head">
+      <span class="mono">ACCESS CODE</span>
+      <button class="close" type="button" data-close="codeModal" aria-label="关闭">×</button>
+    </div>
+    <h2 id="codeTitle">输入提货码</h2>
+    <p class="panel-sub">兑换码 · 不区分大小写，可带横线</p>
+    <input id="codeInput" class="code-input" inputmode="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="14" placeholder="PF-XXXX-XXXX" aria-label="兑换码">
+    <p id="codeErr" class="err" hidden>口令无效，检查一下有没有输错</p>
+    <button id="codeSubmit" class="btn-primary" type="button"><span>进入档案室</span><span aria-hidden="true">→</span></button>
+    <p class="panel-foot mono">还没有提货码？去小红书店铺</p>
+  </div>
+</div>
+<div id="cardModal" class="overlay" role="dialog" aria-modal="true" aria-label="保存档案卡" hidden>
+  <div class="panel card-panel">
+    <div class="panel-head">
+      <span class="mono">ARCHIVE CARD</span>
+      <button class="close" type="button" data-close="cardModal" aria-label="关闭">×</button>
+    </div>
+    <img id="cardImg" alt="你的线上人设档案卡">
+    <p class="hint mono">长按图片保存到相册</p>
+    <a id="cardDownload" class="link" download="personality-file.png">下载 PNG（1080 × 1440）</a>
+  </div>
+</div>
+
+<div id="toast" class="toast mono" role="status" aria-live="polite"></div>
+
+<script src="js/config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,20 @@
+node_modules/
+worker/node_modules/
+worker/.wrangler/
+worker/.dev.vars
+worker/src/quiz.json
+*.log
+.DS_Store
+
+# release artifacts
+内耗档案室_H5*.zip
+*.bundle
+
+# internal blind test sheets / answer keys
+16篇文案/blind_test*.md
+16篇文案/blind_test_key*.json
+16篇文案/screenshot_test*.md
+16篇文案/screenshot_key*.json
+
+# local secrets
+.env
