@@ -75,6 +75,21 @@ npm run deploy
 
 `npm run deploy` 会先执行 `predeploy` 同步题库，再 `wrangler deploy`。也可以手动 `npm run sync && npx wrangler deploy`。
 
+### API 的 Git 自动部署（Workers Builds）
+
+`testing-ai-api` 已接 Workers Builds：**push 到 `main` 就自动构建部署**，不用再手动 `wrangler deploy`。
+
+| 设置 | 值 |
+|---|---|
+| 仓库 / 分支 | `1479187736-cai/testing-ai` / `main` |
+| Root directory | `worker` |
+| Build command | `npm ci` |
+| Deploy command | `npm run deploy`（同步 quiz.json 后 `wrangler deploy`） |
+| Previews | 关闭（预览分支不共用生产 D1） |
+
+配置存在 Cloudflare 侧（不在仓库里），改设置看 Workers & Pages → `testing-ai-api` → Settings → Build。
+构建日志同样在那一页；**构建失败不会影响线上版本**（继续跑上一个成功的版本）。
+
 部署 Worker 后会得到一个 `https://testing-ai-api.<subdomain>.workers.dev` 地址（当前：`https://testing-ai-api.acai147918.workers.dev`）。
 
 1. 把地址填到 `site/js/config.js` 的 `apiBase`（生产分支，已填好）。
